@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insight Dashboard - Frontend Demo</title>
+<meta name="description" content="Insight flagship frontend demo: hand drawn canvas charts, period comparison, drilldown table and CSV export, all on clearly labelled demo data.">
+<style>
+:root{
+  --bg:#0c1118; --panel:#131b27; --panel2:#182231; --ink:#edf3fa; --muted:#9db0c5;
+  --line:#26344a; --cyan:#4fc8dc; --coral:#ff6b5e; --amber:#ffb454; --green:#3ecf8e;
+  --violet:#a78bfa; --radius:18px; --shadow:0 14px 36px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#eef2f6; --panel:#ffffff; --panel2:#f3f7fb; --ink:#14202e; --muted:#5b6d80;
+  --line:#d7e1ec; --cyan:#0b86a0; --coral:#d9483b; --amber:#b96f00; --green:#12805a;
+  --violet:#6c3ec9; --shadow:0 14px 36px rgba(20,32,46,.12);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);transition:background .25s ease,color .25s ease}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:8px}
+main{max-width:1240px;margin:0 auto;padding:30px 20px 64px}
+.topbar{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.tag{color:var(--cyan);letter-spacing:.16em;font-size:12px;text-transform:uppercase;font-weight:800}
+h1{font-size:clamp(36px,6vw,58px);margin:6px 0 8px;line-height:1.02;letter-spacing:-.02em}
+.lede{color:var(--muted);max-width:680px;line-height:1.65;margin:0;font-size:15px}
+.top-actions{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:11px 16px;min-height:44px;font-weight:600}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#06222a}
+html[data-theme="light"] .btn.primary{color:#fff}
+.btn.small{padding:7px 12px;min-height:38px;font-size:13px;border-radius:10px}
+.demo-strip{margin:22px 0 0;background:var(--panel);border:1px dashed var(--amber);border-radius:14px;padding:13px 16px;font-size:14px;line-height:1.6;color:var(--muted)}
+.demo-strip b{color:var(--amber);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+/* Controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:18px 0}
+.controls select,.controls input[type=search]{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--ink);min-height:44px}
+.controls input[type=search]{flex:1 1 200px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);border-radius:9px;padding:9px 14px;min-height:38px;font-weight:600}
+.seg button.on{background:var(--cyan);color:#06222a}
+html[data-theme="light"] .seg button.on{color:#fff}
+.control-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;width:100%}
+.switch{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600;min-height:44px}
+.switch input{width:22px;height:22px;accent-color:var(--cyan)}
+.drill-chip{display:none;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--cyan);border-radius:99px;padding:8px 8px 8px 16px;font-size:14px}
+.drill-chip.show{display:inline-flex}
+.drill-chip button{border:0;background:var(--cyan);color:#06222a;border-radius:99px;padding:6px 13px;font-weight:700;min-height:34px}
+html[data-theme="light"] .drill-chip button{color:#fff}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;margin:6px 0 16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.kpi .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.kpi .value{font-size:32px;font-weight:800;margin:9px 0 5px;letter-spacing:-.02em;line-height:1}
+.kpi .note{font-size:13px;color:var(--muted);line-height:1.5}
+.delta{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px;margin-top:8px}
+.delta.good{background:rgba(62,207,142,.16);color:var(--green)}
+.delta.bad{background:rgba(255,107,94,.16);color:var(--coral)}
+.delta.flat{background:var(--panel2);color:var(--muted)}
+/* Charts */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);min-width:0}
+.card h2{margin:0;font-size:18px}
+.card .hint{color:var(--muted);font-size:13px;margin:5px 0 12px;line-height:1.55}
+canvas{width:100%;height:250px;display:block}
+canvas.clickable{cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.legend .dash{width:20px;height:0;border-top:3px dashed var(--coral);border-radius:0;vertical-align:middle}
+.donut-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.donut-wrap canvas{height:240px}
+.share-list{display:grid;gap:8px}
+.share-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:10px 12px;min-height:44px;font-size:14px}
+.share-row:hover{border-color:var(--cyan)}
+.share-row i{width:12px;height:12px;border-radius:4px;flex:none}
+.share-row b{margin-left:auto}
+/* Insights */
+.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px;margin-bottom:16px}
+.insight{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:14px;padding:16px}
+.insight:nth-child(2){border-left-color:var(--coral)}
+.insight:nth-child(3){border-left-color:var(--amber)}
+.insight:nth-child(4){border-left-color:var(--green)}
+.insight b{display:block;margin-bottom:5px}
+.insight p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+/* Table */
+.table-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.table-head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.table-head h2{margin:0;font-size:18px}
+.table-head .hint{color:var(--muted);font-size:13px;margin:5px 0 0}
+.table-head .spacer{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+.table-scroll{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+th button{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;font-weight:800;padding:4px 2px;min-height:32px}
+td.num,th.num{text-align:right}
+tbody tr:hover{background:var(--panel2)}
+.cat-dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:8px}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:42px 22px;text-align:center;margin-top:14px}
+.empty .glyph{font-size:40px;color:var(--muted);line-height:1}
+.empty h3{margin:12px 0 6px;font-size:22px}
+.empty p{color:var(--muted);margin:0 auto 18px;max-width:430px;line-height:1.6}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.switch-row:last-child{border-bottom:0}
+.switch-row p{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.switch-row input{width:24px;height:24px;accent-color:var(--cyan);flex:none}
+.small{color:var(--muted);font-size:13px;line-height:1.65}
+code{background:var(--panel2);border:1px solid var(--line);padding:2px 7px;border-radius:6px;font-size:13px}
+.tooltip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;display:none;max-width:260px;line-height:1.45;box-shadow:var(--shadow)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);border-radius:99px;padding:13px 22px;z-index:80;transition:transform .3s ease;max-width:92vw;text-align:center;font-size:14px;font-weight:600}
+.toast.show{transform:translate(-50%,0)}
+@media(max-width:1020px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:820px){
+  main{padding:22px 14px 50px}
+  .grid{grid-template-columns:1fr}
+  .top-actions{margin-left:0}
+  canvas{height:220px}
+}
+@media(max-width:560px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .donut-wrap{grid-template-columns:1fr}
+  .kpi .value{font-size:26px}
+  .seg{width:100%}
+  .seg button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <div class="tag">Frontend demo</div>
+      <h1>Insight Dashboard</h1>
+      <p class="lede">Four hand drawn canvas charts, period comparison and a drilldown table, all driven by one filtered dataset. No chart library, no backend, no tracking.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="themeBtn" type="button">Switch to light</button>
+      <button class="btn" id="copyBtn" type="button">Copy summary</button>
+      <button class="btn primary" id="csvBtn" type="button">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="demo-strip"><b>Demo data</b> &nbsp;Every number on this page is sample data generated in the script from a fixed formula, covering the last 24 months. It is not a real business, not live analytics and not connected to any account. Filters, deltas and exports all run locally in your browser.</div>
+
+  <div class="controls" aria-label="Dashboard controls">
+    <span class="control-label">Category, range and metric</span>
+    <select id="cat" aria-label="Category filter">
+      <option value="all">All categories</option>
+      <option>Web</option><option>AI</option><option>Support</option><option>Referral</option>
+    </select>
+    <div class="seg" role="group" aria-label="Date range">
+      <button type="button" data-range="3">3 months</button>
+      <button type="button" data-range="6" class="on">6 months</button>
+      <button type="button" data-range="12">12 months</button>
+    </div>
+    <select id="metric" aria-label="Chart metric">
+      <option value="enquiries">Metric: enquiries</option>
+      <option value="conversions">Metric: conversions</option>
+      <option value="revenue">Metric: revenue (demo rupees)</option>
+    </select>
+    <label class="switch"><input type="checkbox" id="compare" checked> Compare with previous period</label>
+    <input type="search" id="q" placeholder="Search the table, for example AI or Jan" aria-label="Search table rows">
+    <span class="drill-chip" id="drillChip"><span id="drillText"></span><button type="button" id="drillClear">Clear drilldown</button></span>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Key numbers, demo data"></section>
+
+  <section class="insights" id="insights" aria-label="Computed insights from the demo data"></section>
+
+  <div class="grid">
+    <div class="card">
+      <h2 id="barTitle">Monthly bars</h2>
+      <p class="hint">Current period in solid colour, previous period faded behind it. Tap a bar to drill the table into that month.</p>
+      <canvas id="bars" class="clickable" aria-label="Bar chart. Use the table below for exact values."></canvas>
+      <div class="legend"><span><i style="background:var(--cyan)"></i>Current period</span><span><i style="background:var(--cyan);opacity:.3"></i>Previous period</span></div>
+    </div>
+    <div class="card">
+      <h2 id="lineTitle">Trend line</h2>
+      <p class="hint">Solid line is the current period, dashed coral is the same months one period earlier. Tap near a point to drill into that month.</p>
+      <canvas id="line" class="clickable" aria-label="Line chart. Use the table below for exact values."></canvas>
+      <div class="legend"><span><i style="background:var(--cyan)"></i>Current</span><span><i class="dash"></i>Previous</span></div>
+    </div>
+    <div class="card">
+      <h2>Category share</h2>
+      <p class="hint">Share of the selected metric in the current period. Tap a slice, or a row on the right, to filter everything to that category.</p>
+      <div class="donut-wrap">
+        <canvas id="donut" class="clickable" aria-label="Donut chart of category share."></canvas>
+        <div class="share-list" id="shareList"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="areaTitle">Cumulative area</h2>
+      <p class="hint">Running total across the period. The gap between the filled area and the dashed line is the lead or lag versus the previous period.</p>
+      <canvas id="area" aria-label="Cumulative area chart."></canvas>
+      <div class="legend"><span><i style="background:var(--cyan);opacity:.55"></i>Current cumulative</span><span><i class="dash"></i>Previous cumulative</span></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head">
+      <div>
+        <h2>Drilldown table</h2>
+        <p class="hint" id="tableNote">Rows follow every filter above, plus any chart drilldown. Tap a column heading to sort.</p>
+      </div>
+      <div class="spacer">
+        <button class="btn small" type="button" id="resetFilters">Reset all filters</button>
+        <button class="btn small primary" type="button" id="csvBtn2">Export these rows as CSV</button>
+      </div>
+    </div>
+    <div id="tableArea"></div>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  <div class="settings-grid">
+    <div class="card">
+      <h2>Settings</h2>
+      <p class="hint">Saved in this browser only.</p>
+      <div class="switch-row"><div><b>Dark theme</b><p>Light theme is easier in bright rooms and prints better.</p></div><input type="checkbox" id="setDark" checked></div>
+      <div class="switch-row"><div><b>Show previous period</b><p>Turn off for a clean current period only view.</p></div><input type="checkbox" id="setCompare" checked></div>
+      <div class="switch-row"><div><b>Animate charts</b><p>Bars and lines draw in. Respects reduced motion automatically.</p></div><input type="checkbox" id="setAnimate" checked></div>
+      <div class="switch-row"><div><b>Compact table</b><p>Show 8 rows per page instead of 12.</p></div><input type="checkbox" id="setCompact"></div>
+    </div>
+    <div class="card">
+      <h2>How it is built</h2>
+      <p class="small" style="margin-top:10px">Plain HTML, CSS and JavaScript in one file. Charts are drawn by hand on <code>canvas</code> with device pixel ratio scaling, so they stay sharp on phones. One function, <code>periodRows()</code>, feeds the KPI cards, all four charts, the insights and the table, which is why every number always agrees. In production that function would call an analytics API with the same filter shape: category, range, metric, compare.</p>
+      <p class="small">Exports are generated locally as a CSV blob. Nothing is uploaded anywhere.</p>
+    </div>
+  </div>
+</main>
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* Insight Dashboard flagship frontend demo.
+   Honest scope: static page, deterministic demo data generated below,
+   hand drawn canvas charts, no backend and no real analytics. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SETTINGS_KEY = "insight-dashboard-settings-v2";
+const CATS = ["Web", "AI", "Support", "Referral"];
+const CAT_COLORS = {Web:"#4fc8dc", AI:"#a78bfa", Support:"#ffb454", Referral:"#3ecf8e"};
+const METRICS = {
+  enquiries: {label:"Enquiries", fmt:v => Math.round(v).toLocaleString("en-IN")},
+  conversions: {label:"Conversions", fmt:v => Math.round(v).toLocaleString("en-IN")},
+  revenue: {label:"Revenue (demo)", fmt:v => "Rs " + Math.round(v).toLocaleString("en-IN")}
+};
+
+/* Deterministic demo dataset: 24 months ending this month, 4 categories.
+   A fixed formula, not random, so the page shows the same numbers every visit. */
+const raw = [];
+(function buildDemoData(){
+  const base = {Web:64, AI:38, Support:47, Referral:22};
+  const growth = {Web:1.6, AI:2.6, Support:0.7, Referral:1.1};
+  const convRate = {Web:.24, AI:.31, Support:.18, Referral:.42};
+  const ticket = {Web:4200, AI:6800, Support:2600, Referral:5400};
+  const now = new Date();
+  for(let i = 0; i < 24; i++){
+    const d = new Date(now.getFullYear(), now.getMonth() - (23 - i), 1);
+    const monthLabel = d.toLocaleDateString("en-IN", {month:"short"});
+    const yearLabel = String(d.getFullYear()).slice(2);
+    CATS.forEach((cat, ci) => {
+      const wave = Math.sin((i + ci * 2) * 0.85) * 9 + ((i * 7 + ci * 11) % 13) - 6;
+      const enquiries = Math.max(6, Math.round(base[cat] + growth[cat] * i + wave));
+      const conversions = Math.max(1, Math.round(enquiries * convRate[cat] * (1 + ((i + ci) % 5 - 2) * 0.04)));
+      raw.push({
+        mi: i,
+        month: monthLabel,
+        monthFull: monthLabel + " " + d.getFullYear(),
+        monthShort: monthLabel + " '" + yearLabel,
+        cat,
+        enquiries,
+        conversions,
+        revenue: conversions * ticket[cat],
+        responseHrs: Math.round((9 - i * 0.14 + ci * 1.3 + ((i + ci) % 4)) * 10) / 10,
+        satisfaction: Math.min(98, Math.round(81 + i * 0.45 + ci * 1.6 + ((i * 3 + ci) % 5)))
+      });
+    });
+  }
+})();
+
+let settings = {theme:"dark", compare:true, animate:true, compact:false, range:6};
+try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch(e){}
+let range = settings.range || 6;
+let drill = null; /* {type:"month", mi, label} or {type:"cat", cat} */
+let sortKey = "mi", sortDir = 1, page = 1;
+let animStart = 0;
+const hitRegions = {bars:[], line:[], donut:[]};
+
+function saveSettings(){
+  settings.range = range;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+function themeColors(){
+  const light = document.documentElement.dataset.theme === "light";
+  return light
+    ? {ink:"#14202e", muted:"#5b6d80", grid:"#d7e1ec", cyan:"#0b86a0", coral:"#d9483b", panel:"#ffffff"}
+    : {ink:"#edf3fa", muted:"#9db0c5", grid:"#26344a", cyan:"#4fc8dc", coral:"#ff6b5e", panel:"#131b27"};
+}
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* Data slicing. Current period is the last `range` months of the 24 month
+   demo set. Previous period is the `range` months before that. */
+function periodRows(offset){
+  const end = 24 - offset * range;
+  const start = end - range;
+  const cat = $("cat").value;
+  return raw.filter(r => r.mi >= start && r.mi < end && (cat === "all" || r.cat === cat));
+}
+function monthSeries(rows, metric){
+  const start = 24 - range;
+  const out = [];
+  for(let i = 0; i < range; i++){
+    const mi = start + i;
+    const sample = raw.find(r => r.mi === mi);
+    out.push({
+      mi,
+      label: sample ? sample.month : "",
+      full: sample ? sample.monthFull : "",
+      value: rows.filter(r => r.mi === mi).reduce((a, r) => a + r[metric], 0)
+    });
+  }
+  return out;
+}
+function prevMonthSeries(rows, metric){
+  const start = 24 - range * 2;
+  const out = [];
+  for(let i = 0; i < range; i++){
+    const mi = start + i;
+    out.push({mi, value: rows.filter(r => r.mi === mi).reduce((a, r) => a + r[metric], 0)});
+  }
+  return out;
+}
+const sum = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
+function deltaPct(cur, prev){
+  if(!prev) return null;
+  return (cur - prev) / prev * 100;
+}
+function deltaBadge(cur, prev, lowerIsBetter){
+  if(!settings.compare) return "";
+  const d = deltaPct(cur, prev);
+  if(d === null) return '<span class="delta flat">No previous data</span>';
+  const good = lowerIsBetter ? d < 0 : d > 0;
+  const cls = Math.abs(d) < 0.05 ? "flat" : (good ? "good" : "bad");
+  const arrow = d > 0.05 ? "▲" : (d < -0.05 ? "▼" : "●");
+  return '<span class="delta ' + cls + '">' + arrow + " " + Math.abs(d).toFixed(1) + "% vs previous " + range + " months</span>";
+}
+
+/* Canvas helpers with device pixel ratio scaling */
+function setupCanvas(canvas){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(280, rect.width), h = Math.max(200, rect.height);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {ctx, w, h};
+}
+function animProgress(){
+  if(!settings.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 1;
+  const t = (performance.now() - animStart) / 650;
+  return t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+}
+function gridLines(ctx, w, h, pad, max, fmt){
+  const c = themeColors();
+  ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+  ctx.fillStyle = c.muted; ctx.font = "11px Inter, system-ui, sans-serif"; ctx.textAlign = "right";
+  for(let i = 0; i <= 4; i++){
+    const y = pad.t + (h - pad.t - pad.b) * i / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(fmt(max * (1 - i / 4)), pad.l - 7, y + 4);
+  }
+  ctx.textAlign = "left";
+}
+const shortFmt = v => v >= 100000 ? (v/100000).toFixed(1).replace(/\.0$/,"") + "L"
+  : v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/,"") + "k" : String(Math.round(v));
+
+function drawBars(cur, prev){
+  const {ctx, w, h} = setupCanvas($("bars"));
+  const c = themeColors(), p = animProgress();
+  const pad = {l:44, r:10, t:16, b:30};
+  const max = Math.max(1, ...cur.map(d => d.value), ...(settings.compare ? prev.map(d => d.value) : [0])) * 1.12;
+  gridLines(ctx, w, h, pad, max, shortFmt);
+  const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+  const slot = plotW / cur.length, barW = Math.min(44, slot * 0.58);
+  hitRegions.bars = [];
+  cur.forEach((d, i) => {
+    const cx = pad.l + slot * i + slot / 2;
+    if(settings.compare && prev[i]){
+      const ph = plotH * prev[i].value / max * p;
+      ctx.fillStyle = c.cyan; ctx.globalAlpha = 0.28;
+      ctx.fillRect(cx - barW/2 - 5, pad.t + plotH - ph, barW, ph);
+      ctx.globalAlpha = 1;
+    }
+    const bh = plotH * d.value / max * p;
+    const selected = drill && drill.type === "month" && drill.mi === d.mi;
+    ctx.fillStyle = selected ? c.coral : c.cyan;
+    const x = cx - barW/2 + (settings.compare ? 5 : 0), y = pad.t + plotH - bh;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x, y, barW, Math.max(2, bh), [5,5,0,0]); else ctx.rect(x, y, barW, bh);
+    ctx.fill();
+    ctx.fillStyle = c.muted; ctx.font = "11px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(d.label, cx, h - 10);
+    ctx.fillStyle = c.ink; ctx.font = "bold 11px Inter, system-ui, sans-serif";
+    if(p > 0.85) ctx.fillText(shortFmt(d.value), x + barW/2, y - 6);
+    ctx.textAlign = "left";
+    hitRegions.bars.push({x: pad.l + slot * i, y: pad.t, w: slot, h: plotH, mi: d.mi, label: d.full, value: d.value, prev: prev[i] ? prev[i].value : null});
+  });
+}
+function linePoints(data, w, h, pad, max){
+  const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+  return data.map((d, i) => ({
+    x: pad.l + (data.length === 1 ? plotW/2 : plotW * i / (data.length - 1)),
+    y: pad.t + plotH - plotH * d.value / max,
+    d
+  }));
+}
+function drawLine(cur, prev){
+  const {ctx, w, h} = setupCanvas($("line"));
+  const c = themeColors(), p = animProgress();
+  const pad = {l:44, r:14, t:16, b:30};
+  const max = Math.max(1, ...cur.map(d => d.value), ...(settings.compare ? prev.map(d => d.value) : [0])) * 1.15;
+  gridLines(ctx, w, h, pad, max, shortFmt);
+  const plotH = h - pad.t - pad.b;
+  const scaled = data => data.map(d => ({...d, value: d.value * p}));
+  if(settings.compare && prev.length){
+    const pts = linePoints(scaled(prev), w, h, pad, max);
+    ctx.strokeStyle = c.coral; ctx.lineWidth = 2.5; ctx.setLineDash([6,5]);
+    ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const pts = linePoints(scaled(cur), w, h, pad, max);
+  ctx.strokeStyle = c.cyan; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+  hitRegions.line = [];
+  pts.forEach((pt, i) => {
+    const selected = drill && drill.type === "month" && drill.mi === cur[i].mi;
+    ctx.fillStyle = selected ? c.coral : c.panel;
+    ctx.strokeStyle = selected ? c.coral : c.cyan; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, selected ? 6 : 4.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.muted; ctx.font = "11px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(cur[i].label, pt.x, h - 10);
+    ctx.textAlign = "left";
+    hitRegions.line.push({x: pt.x, y: pt.y, mi: cur[i].mi, label: cur[i].full, value: cur[i].value, prev: prev[i] ? prev[i].value : null});
+  });
+}
+function drawDonut(rows, metric){
+  const {ctx, w, h} = setupCanvas($("donut"));
+  const c = themeColors(), p = animProgress();
+  const totals = CATS.map(cat => ({cat, value: rows.filter(r => r.cat === cat).reduce((a, r) => a + r[metric], 0)}))
+    .filter(x => x.value > 0);
+  const total = totals.reduce((a, x) => a + x.value, 0);
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 14, r = R * 0.62;
+  hitRegions.donut = [];
+  if(!total){
+    ctx.fillStyle = c.muted; ctx.font = "14px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("No data for this filter", cx, cy);
+    ctx.textAlign = "left";
+    $("shareList").innerHTML = "";
+    return;
+  }
+  let angle = -Math.PI / 2;
+  totals.forEach(x => {
+    const sweep = x.value / total * Math.PI * 2 * p;
+    const dimmed = drill && drill.type === "cat" && drill.cat !== x.cat;
+    ctx.fillStyle = CAT_COLORS[x.cat];
+    ctx.globalAlpha = dimmed ? 0.25 : 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, angle, angle + sweep);
+    ctx.arc(cx, cy, r, angle + sweep, angle, true);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    hitRegions.donut.push({cx, cy, R, r, a0: angle, a1: angle + x.value / total * Math.PI * 2, cat: x.cat, value: x.value, pct: x.value / total * 100});
+    angle += x.value / total * Math.PI * 2;
+  });
+  ctx.fillStyle = c.ink; ctx.textAlign = "center";
+  ctx.font = "800 21px Inter, system-ui, sans-serif";
+  ctx.fillText(shortFmt(total), cx, cy + 2);
+  ctx.fillStyle = c.muted; ctx.font = "11px Inter, system-ui, sans-serif";
+  ctx.fillText(METRICS[metric].label + " (demo)", cx, cy + 20);
+  ctx.textAlign = "left";
+  $("shareList").innerHTML = totals.slice().sort((a,b) => b.value - a.value).map(x =>
+    '<button type="button" class="share-row" data-cat-drill="' + esc(x.cat) + '">' +
+    '<i style="background:' + CAT_COLORS[x.cat] + '"></i>' + esc(x.cat) +
+    '<b>' + (x.value / total * 100).toFixed(1) + '%</b></button>'
+  ).join("");
+  document.querySelectorAll("[data-cat-drill]").forEach(b => b.onclick = () => setDrill({type:"cat", cat:b.dataset.catDrill}));
+}
+function drawArea(cur, prev){
+  const {ctx, w, h} = setupCanvas($("area"));
+  const c = themeColors(), p = animProgress();
+  const pad = {l:44, r:14, t:16, b:30};
+  const cum = data => { let s = 0; return data.map(d => ({...d, value: (s += d.value)})); };
+  const curCum = cum(cur), prevCum = cum(prev);
+  const max = Math.max(1, curCum[curCum.length-1].value, settings.compare && prevCum.length ? prevCum[prevCum.length-1].value : 0) * 1.08;
+  gridLines(ctx, w, h, pad, max, shortFmt);
+  const plotH = h - pad.t - pad.b;
+  const scaled = data => data.map(d => ({...d, value: d.value * p}));
+  const pts = linePoints(scaled(curCum), w, h, pad, max);
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
+  grad.addColorStop(0, c.cyan + "99");
+  grad.addColorStop(1, c.cyan + "08");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+  ctx.lineTo(pts[pts.length-1].x, pad.t + plotH);
+  ctx.lineTo(pts[0].x, pad.t + plotH);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = c.cyan; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+  if(settings.compare && prevCum.length){
+    const ppts = linePoints(scaled(prevCum), w, h, pad, max);
+    ctx.strokeStyle = c.coral; ctx.lineWidth = 2.5; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ppts.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  pts.forEach((pt, i) => {
+    ctx.fillStyle = c.muted; ctx.font = "11px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(cur[i].label, pt.x, h - 10);
+    ctx.textAlign = "left";
+  });
+  const last = pts[pts.length - 1];
+  ctx.fillStyle = c.ink; ctx.font = "bold 12px Inter, system-ui, sans-serif"; ctx.textAlign = "right";
+  if(p > 0.85) ctx.fillText(shortFmt(curCum[curCum.length-1].value), last.x, last.y - 9);
+  ctx.textAlign = "left";
+}
+
+/* KPI cards and computed insights */
+function renderKpis(cur, prev, metric){
+  const enq = sum(cur, "enquiries"), enqP = sum(prev, "enquiries");
+  const conv = sum(cur, "conversions"), convP = sum(prev, "conversions");
+  const rev = sum(cur, "revenue"), revP = sum(prev, "revenue");
+  const rate = enq ? conv / enq * 100 : 0, rateP = enqP ? convP / enqP * 100 : 0;
+  const resp = cur.length ? sum(cur, "responseHrs") / cur.length : 0;
+  const respP = prev.length ? sum(prev, "responseHrs") / prev.length : 0;
+  const sat = cur.length ? sum(cur, "satisfaction") / cur.length : 0;
+  const satP = prev.length ? sum(prev, "satisfaction") / prev.length : 0;
+  const series = monthSeries(cur, metric);
+  const best = series.reduce((a, d) => d.value > a.value ? d : a, series[0] || {label:"-", value:0, full:"-"});
+  const cards = [
+    {label:"Enquiries (demo)", value:enq.toLocaleString("en-IN"), note:"Last " + range + " months, current filter", badge:deltaBadge(enq, enqP)},
+    {label:"Conversion rate (demo)", value:rate.toFixed(1) + "%", note:conv.toLocaleString("en-IN") + " conversions from " + enq.toLocaleString("en-IN") + " enquiries", badge:deltaBadge(rate, rateP)},
+    {label:"Revenue (demo)", value:"Rs " + shortFmt(rev), note:"Sample rupees, not real income", badge:deltaBadge(rev, revP)},
+    {label:"Avg first response (demo)", value:resp.toFixed(1) + " hrs", note:"Lower is better here", badge:deltaBadge(resp, respP, true)},
+    {label:"Best month: " + best.label, value:METRICS[metric].fmt(best.value), note:best.full + ", by " + METRICS[metric].label.toLowerCase() + ". Satisfaction avg " + sat.toFixed(0) + "% (demo)", badge:deltaBadge(sat, satP)}
+  ];
+  $("kpis").innerHTML = cards.map(c =>
+    '<div class="kpi"><div class="label">' + esc(c.label) + '</div><div class="value">' + esc(c.value) + '</div>' +
+    '<div class="note">' + esc(c.note) + '</div>' + c.badge + '</div>'
+  ).join("");
+}
+function renderInsights(cur, prev, metric){
+  const label = METRICS[metric].label.toLowerCase();
+  const total = sum(cur, metric), totalP = sum(prev, metric);
+  const d = deltaPct(total, totalP);
+  const byCat = CATS.map(cat => ({cat, v: cur.filter(r => r.cat === cat).reduce((a, r) => a + r[metric], 0)}))
+    .sort((a, b) => b.v - a.v);
+  const series = monthSeries(cur, metric);
+  const best = series.reduce((a, x) => x.value > a.value ? x : a, series[0]);
+  const worst = series.reduce((a, x) => x.value < a.value ? x : a, series[0]);
+  const enq = sum(cur, "enquiries"), conv = sum(cur, "conversions");
+  const rate = enq ? conv / enq * 100 : 0;
+  const items = [
+    {t:"Period movement (demo)", p: settings.compare && d !== null
+      ? METRICS[metric].label + " are " + (d >= 0 ? "up " : "down ") + Math.abs(d).toFixed(1) + "% versus the previous " + range + " months (" + METRICS[metric].fmt(total) + " vs " + METRICS[metric].fmt(totalP) + ")."
+      : "Comparison is off. Turn it on to see movement versus the previous " + range + " months."},
+    {t:"Top category (demo)", p: byCat[0] && total
+      ? byCat[0].cat + " leads with " + (byCat[0].v / total * 100).toFixed(1) + "% of " + label + " in this view. Tap its slice in the donut to isolate it."
+      : "No category has data in this view."},
+    {t:"Best and quietest month (demo)", p: best && worst
+      ? best.full + " was strongest at " + METRICS[metric].fmt(best.value) + ". " + worst.full + " was quietest at " + METRICS[metric].fmt(worst.value) + "."
+      : "Not enough months in this view."},
+    {t:"Conversion health (demo)", p: enq
+      ? conv.toLocaleString("en-IN") + " of " + enq.toLocaleString("en-IN") + " enquiries converted, a " + rate.toFixed(1) + "% rate in this filter."
+      : "No enquiries in this filter, so no conversion rate."}
+  ];
+  $("insights").innerHTML = items.map(i => '<div class="insight"><b>' + esc(i.t) + '</b><p>' + esc(i.p) + '</p></div>').join("");
+}
+
+/* Drilldown table */
+function tableRows(){
+  let rows = periodRows(0).slice();
+  if(drill && drill.type === "month") rows = rows.filter(r => r.mi === drill.mi);
+  if(drill && drill.type === "cat") rows = rows.filter(r => r.cat === drill.cat);
+  const q = $("q").value.trim().toLowerCase();
+  if(q) rows = rows.filter(r => (r.monthFull + " " + r.cat).toLowerCase().includes(q));
+  rows.sort((a, b) => {
+    const va = a[sortKey], vb = b[sortKey];
+    const cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+    return cmp * sortDir || a.mi - b.mi;
+  });
+  return rows;
+}
+function renderTable(){
+  const rows = tableRows();
+  const perPage = settings.compact ? 8 : 12;
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+  if(page > pages) page = pages;
+  const pageRows = rows.slice((page - 1) * perPage, page * perPage);
+  $("tableNote").textContent = rows.length + " demo rows match the current filters" +
+    (drill ? " and the " + (drill.type === "month" ? drill.label : drill.cat) + " drilldown" : "") +
+    ". Tap a column heading to sort. Export downloads exactly these rows.";
+  if(!rows.length){
+    $("tableArea").innerHTML = '<div class="empty"><div class="glyph">o</div><h3>No rows match</h3>' +
+      '<p>The current category, search or drilldown combination has no demo data. Nothing is broken, the filter is just too narrow.</p>' +
+      '<button class="btn primary" type="button" id="emptyReset">Reset all filters</button></div>';
+    $("pager").innerHTML = "";
+    $("emptyReset").onclick = resetFilters;
+    return;
+  }
+  const head = (key, label, num) => '<th class="' + (num ? "num" : "") + '"><button type="button" data-sort="' + key + '">' +
+    label + (sortKey === key ? (sortDir === 1 ? " ▲" : " ▼") : "") + '</button></th>';
+  $("tableArea").innerHTML = '<div class="table-scroll"><table><thead><tr>' +
+    head("mi", "Month") + head("cat", "Category") + head("enquiries", "Enquiries", true) +
+    head("conversions", "Conversions", true) + head("revenue", "Revenue (demo Rs)", true) +
+    head("responseHrs", "Response hrs", true) + head("satisfaction", "Satisfaction %", true) +
+    '</tr></thead><tbody>' +
+    pageRows.map(r => '<tr><td>' + esc(r.monthFull) + '</td>' +
+      '<td><span class="cat-dot" style="background:' + CAT_COLORS[r.cat] + '"></span>' + esc(r.cat) + '</td>' +
+      '<td class="num">' + r.enquiries.toLocaleString("en-IN") + '</td>' +
+      '<td class="num">' + r.conversions.toLocaleString("en-IN") + '</td>' +
+      '<td class="num">' + r.revenue.toLocaleString("en-IN") + '</td>' +
+      '<td class="num">' + r.responseHrs.toFixed(1) + '</td>' +
+      '<td class="num">' + r.satisfaction + '</td></tr>').join("") +
+    '</tbody></table></div>';
+  document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => {
+    const key = b.dataset.sort;
+    if(sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = key === "cat" ? 1 : -1; }
+    renderTable();
+  });
+  $("pager").innerHTML = '<span>Page ' + page + ' of ' + pages + ' (' + rows.length + ' rows)</span>' +
+    '<button class="btn small" type="button" id="pagePrev" ' + (page <= 1 ? "disabled" : "") + '>Previous</button>' +
+    '<button class="btn small" type="button" id="pageNext" ' + (page >= pages ? "disabled" : "") + '>Next</button>';
+  $("pagePrev").onclick = () => { page--; renderTable(); };
+  $("pageNext").onclick = () => { page++; renderTable(); };
+}
+
+/* Drilldown state */
+function setDrill(next){
+  if(drill && next && drill.type === next.type &&
+     ((next.type === "month" && drill.mi === next.mi) || (next.type === "cat" && drill.cat === next.cat))){
+    drill = null;
+    toast("Drilldown cleared.");
+  } else {
+    drill = next;
+    toast("Drilled into " + (next.type === "month" ? next.label : next.cat) + ". Table updated below.");
+  }
+  page = 1;
+  render(false);
+}
+function renderDrillChip(){
+  const chip = $("drillChip");
+  if(!drill){ chip.classList.remove("show"); return; }
+  chip.classList.add("show");
+  $("drillText").textContent = "Drilldown: " + (drill.type === "month" ? drill.label : drill.cat + " category");
+}
+function resetFilters(){
+  $("cat").value = "all";
+  $("q").value = "";
+  drill = null;
+  page = 1;
+  render();
+  toast("Filters reset. Showing all demo categories.");
+}
+
+/* Export and copy */
+function exportCSV(){
+  const rows = tableRows();
+  if(!rows.length){ toast("No rows to export with the current filters."); return; }
+  const head = "Month,Category,Enquiries,Conversions,Revenue_demo_Rs,Response_hrs,Satisfaction_pct,Data_type";
+  const lines = rows.map(r => [r.monthFull, r.cat, r.enquiries, r.conversions, r.revenue, r.responseHrs, r.satisfaction, "demo"].join(","));
+  const blob = new Blob([[head].concat(lines).join("\n")], {type:"text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "insight-demo-data.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("CSV downloaded: " + rows.length + " demo rows.");
+}
+function copySummary(){
+  const metric = $("metric").value;
+  const cur = periodRows(0), prev = periodRows(1);
+  const total = sum(cur, metric), totalP = sum(prev, metric);
+  const d = deltaPct(total, totalP);
+  const text = [
+    "Insight Dashboard demo summary",
+    "Category: " + $("cat").value + ", range: last " + range + " months, metric: " + METRICS[metric].label,
+    "Current period: " + METRICS[metric].fmt(total),
+    settings.compare && d !== null ? "Previous period: " + METRICS[metric].fmt(totalP) + " (" + (d >= 0 ? "+" : "") + d.toFixed(1) + "%)" : "Comparison off",
+    "Enquiries: " + sum(cur, "enquiries").toLocaleString("en-IN") + ", conversions: " + sum(cur, "conversions").toLocaleString("en-IN"),
+    "Note: all numbers are demo data from a static page."
+  ].join("\n");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast("Summary copied.")).catch(() => toast("Copy failed in this browser."));
+  } else toast("Copy is not available here. Use Export CSV instead.");
+}
+
+/* Main render */
+function render(animate){
+  if(animate !== false) animStart = performance.now();
+  const metric = $("metric").value;
+  const cur = periodRows(0), prev = periodRows(1);
+  const curSeries = monthSeries(cur, metric);
+  const prevSeries = prevMonthSeries(prev, metric);
+  $("barTitle").textContent = "Monthly " + METRICS[metric].label.toLowerCase() + " (demo)";
+  $("lineTitle").textContent = METRICS[metric].label + " trend (demo)";
+  $("areaTitle").textContent = "Cumulative " + METRICS[metric].label.toLowerCase() + " (demo)";
+  renderKpis(cur, prev, metric);
+  renderInsights(cur, prev, metric);
+  renderDrillChip();
+  const drawAll = () => {
+    drawBars(curSeries, prevSeries);
+    drawLine(curSeries, prevSeries);
+    drawDonut(periodRows(0), metric);
+    drawArea(curSeries, prevSeries);
+  };
+  drawAll();
+  if(settings.animate && animate !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    const tick = () => { if(animProgress() < 1){ drawAll(); requestAnimationFrame(tick); } else drawAll(); };
+    requestAnimationFrame(tick);
+  }
+  renderTable();
+}
+
+/* Chart interaction: click to drill, hover for tooltip */
+function canvasPos(canvas, e){
+  const rect = canvas.getBoundingClientRect();
+  const src = e.touches && e.touches[0] ? e.touches[0] : e;
+  return {x: src.clientX - rect.left, y: src.clientY - rect.top, cx: src.clientX, cy: src.clientY};
+}
+function showTooltip(text, cx, cy){
+  const t = $("tooltip");
+  t.textContent = text;
+  t.style.display = "block";
+  t.style.left = Math.min(window.innerWidth - 270, cx + 14) + "px";
+  t.style.top = (cy + 16) + "px";
+}
+function hideTooltip(){ $("tooltip").style.display = "none"; }
+function metricFmt(v){ return METRICS[$("metric").value].fmt(v); }
+
+$("bars").addEventListener("click", e => {
+  const pos = canvasPos($("bars"), e);
+  const hit = hitRegions.bars.find(r => pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h);
+  if(hit) setDrill({type:"month", mi:hit.mi, label:hit.label});
+});
+$("bars").addEventListener("mousemove", e => {
+  const pos = canvasPos($("bars"), e);
+  const hit = hitRegions.bars.find(r => pos.x >= r.x && pos.x <= r.x + r.w);
+  if(hit) showTooltip(hit.label + ": " + metricFmt(hit.value) + (settings.compare && hit.prev !== null ? " (previous " + metricFmt(hit.prev) + ")" : "") + ". Tap to drill in.", pos.cx, pos.cy);
+  else hideTooltip();
+});
+$("line").addEventListener("click", e => {
+  const pos = canvasPos($("line"), e);
+  let best = null, bestDist = 1e9;
+  hitRegions.line.forEach(r => {
+    const dist = Math.abs(r.x - pos.x);
+    if(dist < bestDist){ bestDist = dist; best = r; }
+  });
+  if(best && bestDist < 60) setDrill({type:"month", mi:best.mi, label:best.label});
+});
+$("line").addEventListener("mousemove", e => {
+  const pos = canvasPos($("line"), e);
+  let best = null, bestDist = 1e9;
+  hitRegions.line.forEach(r => {
+    const dist = Math.abs(r.x - pos.x);
+    if(dist < bestDist){ bestDist = dist; best = r; }
+  });
+  if(best && bestDist < 60) showTooltip(best.label + ": " + metricFmt(best.value) + (settings.compare && best.prev !== null ? " (previous " + metricFmt(best.prev) + ")" : "") + ". Tap to drill in.", pos.cx, pos.cy);
+  else hideTooltip();
+});
+$("donut").addEventListener("click", e => {
+  const pos = canvasPos($("donut"), e);
+  const hit = donutHit(pos);
+  if(hit) setDrill({type:"cat", cat:hit.cat});
+});
+$("donut").addEventListener("mousemove", e => {
+  const pos = canvasPos($("donut"), e);
+  const hit = donutHit(pos);
+  if(hit) showTooltip(hit.cat + ": " + metricFmt(hit.value) + " (" + hit.pct.toFixed(1) + "%). Tap to filter.", pos.cx, pos.cy);
+  else hideTooltip();
+});
+function donutHit(pos){
+  return hitRegions.donut.find(r => {
+    const dx = pos.x - r.cx, dy = pos.y - r.cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist < r.r || dist > r.R) return false;
+    let a = Math.atan2(dy, dx);
+    let a0 = r.a0, a1 = r.a1;
+    while(a < a0) a += Math.PI * 2;
+    return a >= a0 && a <= a1;
+  });
+}
+["bars","line","donut"].forEach(id => $(id).addEventListener("mouseleave", hideTooltip));
+
+/* Controls wiring */
+function applyTheme(){
+  document.documentElement.dataset.theme = settings.theme;
+  $("themeBtn").textContent = settings.theme === "dark" ? "Switch to light" : "Switch to dark";
+  $("setDark").checked = settings.theme === "dark";
+}
+$("themeBtn").onclick = () => {
+  settings.theme = settings.theme === "dark" ? "light" : "dark";
+  saveSettings(); applyTheme(); render(false);
+};
+$("setDark").onchange = e => {
+  settings.theme = e.target.checked ? "dark" : "light";
+  saveSettings(); applyTheme(); render(false);
+};
+$("compare").checked = settings.compare;
+$("setCompare").checked = settings.compare;
+function setCompare(v){
+  settings.compare = v;
+  $("compare").checked = v;
+  $("setCompare").checked = v;
+  saveSettings(); render();
+}
+$("compare").onchange = e => setCompare(e.target.checked);
+$("setCompare").onchange = e => setCompare(e.target.checked);
+$("setAnimate").checked = settings.animate;
+$("setAnimate").onchange = e => { settings.animate = e.target.checked; saveSettings(); render(); };
+$("setCompact").checked = settings.compact;
+$("setCompact").onchange = e => { settings.compact = e.target.checked; page = 1; saveSettings(); renderTable(); };
+document.querySelectorAll("[data-range]").forEach(b => {
+  b.classList.toggle("on", +b.dataset.range === range);
+  b.onclick = () => {
+    range = +b.dataset.range;
+    document.querySelectorAll("[data-range]").forEach(x => x.classList.toggle("on", x === b));
+    drill = null; page = 1;
+    saveSettings(); render();
+  };
+});
+$("cat").onchange = () => { page = 1; render(); };
+$("metric").onchange = () => render();
+$("q").addEventListener("input", () => { page = 1; renderTable(); });
+$("drillClear").onclick = () => { drill = null; page = 1; render(false); };
+$("resetFilters").onclick = resetFilters;
+$("csvBtn").onclick = exportCSV;
+$("csvBtn2").onclick = exportCSV;
+$("copyBtn").onclick = copySummary;
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => render(false), 160);
+});
+applyTheme();
+render();
+</script>
+</body>
+</html>
