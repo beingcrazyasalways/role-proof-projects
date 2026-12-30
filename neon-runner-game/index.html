@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070812">
+<title>Neon Runner - Canvas Game Demo</title>
+<style>
+:root{--bg:#070812;--panel:#10122b;--line:#2c2a5e;--ink:#eef0ff;--muted:#a9aede;--violet:#7b5cff;--cyan:#37e0c8;--pink:#ff4d6d;--gold:#ffc94d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 480px at 50% -10%,#241a5e,transparent),var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:26px 16px 44px}
+.eyebrow{color:var(--cyan);letter-spacing:.18em;font-size:11px;font-weight:800;text-transform:uppercase;text-align:center}
+h1{font-size:clamp(40px,8vw,68px);margin:6px 0 4px;text-align:center;letter-spacing:.01em;text-shadow:0 0 26px rgba(123,92,255,.85),0 0 60px rgba(55,224,200,.35)}
+.tagline{text-align:center;color:var(--muted);font-size:14.5px;line-height:1.6;max-width:640px;margin:0 auto 18px}
+.hud{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.hud .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 16px;text-align:center;min-width:96px}
+.hud .cell span{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.hud .cell b{font-size:21px}
+#hudLives{color:var(--pink);letter-spacing:2px}
+#hudCoins{color:var(--gold)}
+.stage{position:relative;max-width:920px;margin:0 auto}
+canvas{width:100%;height:auto;display:block;background:linear-gradient(#0a0d26,#171040);border:1px solid var(--line);border-radius:20px;touch-action:none;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.banner.show{animation:bannerpop 1.6s ease forwards}
+.banner div{text-align:center}
+.banner b{font-size:clamp(34px,7vw,56px);text-shadow:0 0 24px var(--cyan);display:block}
+.banner span{color:var(--cyan);letter-spacing:.2em;font-size:12px;font-weight:800;text-transform:uppercase}
+@keyframes bannerpop{0%{opacity:0;transform:scale(.85)}18%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+.overlay{position:absolute;inset:0;background:rgba(5,6,20,.78);border-radius:20px;display:none;place-items:center;padding:20px;text-align:center;backdrop-filter:blur(3px)}
+.overlay.show{display:grid}
+.overlay h2{font-size:clamp(30px,6vw,44px);margin:0 0 6px;text-shadow:0 0 22px var(--pink)}
+.overlay p{color:var(--muted);line-height:1.6;margin:6px auto;max-width:440px}
+.overlay .big-score{font-size:52px;font-weight:800;color:var(--gold)}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 6px}
+button{font:inherit;padding:13px 22px;border-radius:14px;border:0;background:var(--violet);color:#fff;font-weight:800;cursor:pointer;min-height:52px;min-width:110px}
+button:active{transform:scale(.97)}
+button.ghost{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+button.big{font-size:18px;padding:15px 34px;background:linear-gradient(90deg,var(--violet),#9b4dff)}
+select,input{font:inherit;padding:12px;border-radius:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:50px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:920px;margin:18px auto 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h3{margin:0 0 10px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--cyan)}
+.card p,.card li{color:var(--muted);font-size:13.5px;line-height:1.65}
+.card ul{margin:0;padding-left:18px}
+.settings{display:grid;gap:12px}
+.settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+tr.me td{color:var(--gold);font-weight:800}
+.demo-tag{font-size:10.5px;color:#0b0e24;background:var(--gold);border-radius:99px;padding:2px 8px;font-weight:800;margin-left:6px;vertical-align:middle}
+.powerline{text-align:center;min-height:22px;color:var(--cyan);font-weight:700;font-size:14px;margin-top:8px}
+.keys{text-align:center;color:var(--muted);font-size:13px;margin-top:10px;line-height:1.7}
+kbd{background:#1c1e42;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:12px}
+.name-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.name-row input{width:min(240px,70vw);text-align:center}
+@media (max-width:680px){.grid{grid-template-columns:1fr}.hud .cell{min-width:76px;padding:7px 10px}button{min-width:96px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Canvas game demo, no engine, no image assets</div>
+  <h1>Neon Runner</h1>
+  <p class="tagline">Jump the ground blocks, duck under the drones, grab coins and powerups.
+  Every level runs faster with nastier patterns. Three lives, one shield can save you, and the
+  leaderboard lives only on this device.</p>
+
+  <div class="hud" aria-live="polite">
+    <div class="cell"><span>Score</span><b id="hudScore">0</b></div>
+    <div class="cell"><span>Coins</span><b id="hudCoins">0</b></div>
+    <div class="cell"><span>Lives</span><b id="hudLives">♥♥♥</b></div>
+    <div class="cell"><span>Level</span><b id="hudLevel">1</b></div>
+    <div class="cell"><span>Best</span><b id="hudBest">0</b></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="920" height="420" aria-label="Neon Runner game canvas"></canvas>
+    <div class="banner" id="banner"><div><span id="bannerSub">Level up</span><b id="bannerMain">Level 2</b></div></div>
+    <div class="overlay show" id="overlay">
+      <div>
+        <h2 id="ovTitle">Ready to run?</h2>
+        <div class="big-score" id="ovScore" hidden>0</div>
+        <p id="ovText">Sound starts only when you press Start, never on its own. Pick a difficulty below, then run.</p>
+        <div class="name-row" id="nameRow" hidden>
+          <input id="playerName" placeholder="Your name for the board" maxlength="18" autocomplete="off">
+          <button id="saveScoreBtn" type="button">Save score</button>
+        </div>
+        <div class="controls">
+          <button class="big" id="startBtn" type="button">Start run</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="powerline" id="powerLine"></div>
+
+  <div class="controls">
+    <button id="jumpBtn" type="button">Jump</button>
+    <button id="duckBtn" type="button" class="ghost">Duck</button>
+    <button id="pauseBtn" type="button" class="ghost">Pause</button>
+    <button id="restartBtn" type="button" class="ghost">Restart</button>
+    <button id="soundBtn" type="button" class="ghost">Sound: on</button>
+  </div>
+  <p class="keys">
+    <kbd>Space</kbd> or <kbd>↑</kbd> jump · <kbd>↓</kbd> duck · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute<br>
+    On phone: tap the game to jump, hold Duck under drones.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Settings</h3>
+      <div class="settings">
+        <label>Difficulty
+          <select id="difficulty">
+            <option value="chill">Chill, slower start</option>
+            <option value="normal" selected>Normal</option>
+            <option value="turbo">Turbo, fast from level 1</option>
+          </select>
+        </label>
+        <label>Sound effects
+          <select id="soundSelect">
+            <option value="on" selected>On, after you press Start</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      </div>
+      <p>Difficulty applies on the next start or restart. Sound is tiny WebAudio beeps made in code.
+      No audio files, no autoplay.</p>
+      <h3 style="margin-top:16px">Powerups</h3>
+      <ul>
+        <li><b style="color:#37e0c8">Shield</b> - absorbs one hit.</li>
+        <li><b style="color:#ffc94d">Magnet</b> - pulls nearby coins to you for 8 seconds.</li>
+        <li><b style="color:#9b8cff">Slow-mo</b> - the world slows for 5 seconds, you do not.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Local leaderboard</h3>
+      <div id="boardWrap"></div>
+      <p>Top 10 scores from this browser only, saved in localStorage. Rows marked demo are seeded
+      sample scores so the board is not empty on first visit. Your saved scores replace them as you play.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+var c = document.getElementById("game"), ctx = c.getContext("2d");
+var $ = function(id){ return document.getElementById(id); };
+var W = 920, H = 420, GROUND = 368;
+
+var DIFF = {
+  chill:  {base:4.6, gain:0.55, gap:1.15},
+  normal: {base:5.8, gain:0.75, gap:1.0},
+  turbo:  {base:7.4, gain:0.95, gap:0.88}
+};
+
+/* ---------- leaderboard (local only, demo rows labelled) ---------- */
+var BOARD_KEY = "neon-runner-board-v2", BEST_KEY = "neon-runner-best-v2";
+function loadBoard(){
+  try {
+    var b = JSON.parse(localStorage.getItem(BOARD_KEY) || "null");
+    if (Array.isArray(b)) return b;
+  } catch(e){}
+  return [
+    {name:"Nova", score:1450, coins:38, level:4, demo:true},
+    {name:"Pixel", score:920, coins:24, level:3, demo:true},
+    {name:"Volt", score:540, coins:15, level:2, demo:true}
+  ];
+}
+var board = loadBoard();
+var best = +localStorage.getItem(BEST_KEY) || 0;
+var lastSavedId = null;
+function saveBoard(){ localStorage.setItem(BOARD_KEY, JSON.stringify(board)); }
+function renderBoard(){
+  if (!board.length){
+    $("boardWrap").innerHTML = "<p>No scores yet. Finish a run and save your name.</p>";
+    return;
+  }
+  $("boardWrap").innerHTML = "<table><thead><tr><th>#</th><th>Runner</th><th>Score</th><th>Coins</th><th>Level</th></tr></thead><tbody>" +
+    board.slice(0, 10).map(function(r, i){
+      return '<tr' + (r.id && r.id === lastSavedId ? ' class="me"' : "") + "><td>" + (i + 1) + "</td><td>" +
+        String(r.name).replace(/</g, "&lt;") + (r.demo ? '<span class="demo-tag">DEMO</span>' : "") +
+        "</td><td>" + r.score + "</td><td>" + r.coins + "</td><td>" + r.level + "</td></tr>";
+    }).join("") + "</tbody></table>";
+}
+
+/* ---------- sound: WebAudio beeps, created only on a user press ---------- */
+var audioCtx = null, soundOn = true;
+function ensureAudio(){
+  if (!soundOn) return;
+  if (!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function beep(freqA, freqB, dur, type, vol){
+  if (!soundOn || !audioCtx) return;
+  var t = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type || "square";
+  osc.frequency.setValueAtTime(freqA, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqB), t + dur);
+  gain.gain.setValueAtTime(vol || 0.06, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+var sfx = {
+  jump:   function(){ beep(320, 640, 0.16, "square", 0.05); },
+  coin:   function(){ beep(990, 1320, 0.12, "sine", 0.07); },
+  power:  function(){ beep(520, 1040, 0.22, "triangle", 0.08); },
+  hit:    function(){ beep(220, 70, 0.3, "sawtooth", 0.09); },
+  shield: function(){ beep(700, 350, 0.2, "triangle", 0.08); },
+  level:  function(){ beep(523, 523, 0.12, "square", 0.06); setTimeout(function(){ beep(784, 784, 0.12, "square", 0.06); }, 110); setTimeout(function(){ beep(1046, 1046, 0.2, "square", 0.06); }, 220); },
+  over:   function(){ beep(440, 110, 0.6, "sawtooth", 0.08); }
+};
+
+/* ---------- game state ---------- */
+var player, obstacles, coins, powerups, particles;
+var score, coinCount, lives, level, speed, frame, spawnIn, coinIn, powerIn;
+var running = false, paused = false, over = false, scoreSaved = false;
+var shield = false, magnetUntil = 0, slowUntil = 0, invincibleUntil = 0;
+var scrollFar = 0, scrollMid = 0, scrollGround = 0;
+var ducking = false;
+
+function diff(){ return DIFF[$("difficulty").value] || DIFF.normal; }
+function reset(){
+  player = {x:96, y:GROUND - 56, w:40, h:56, vy:0, ground:true};
+  obstacles = []; coins = []; powerups = []; particles = [];
+  score = 0; coinCount = 0; lives = 3; level = 1;
+  speed = diff().base; frame = 0;
+  spawnIn = 70; coinIn = 130; powerIn = 420;
+  shield = false; magnetUntil = 0; slowUntil = 0; invincibleUntil = 0;
+  paused = false; over = false; scoreSaved = false; ducking = false;
+  $("pauseBtn").textContent = "Pause";
+  updateHud(); draw();
+}
+function startRun(){
+  ensureAudio();
+  reset();
+  running = true;
+  $("overlay").classList.remove("show");
+  showBanner("Level 1", "Run");
+}
+function showBanner(main, sub){
+  $("bannerMain").textContent = main;
+  $("bannerSub").textContent = sub;
+  var b = $("banner");
+  b.classList.remove("show");
+  void b.offsetWidth;
+  b.classList.add("show");
+}
+function updateHud(){
+  $("hudScore").textContent = Math.floor(score);
+  $("hudCoins").textContent = coinCount;
+  $("hudLives").textContent = lives > 0 ? new Array(lives + 1).join("♥") : "-";
+  $("hudLevel").textContent = level;
+  $("hudBest").textContent = best;
+  var bits = [];
+  if (shield) bits.push("Shield ready");
+  if (frame < magnetUntil) bits.push("Magnet " + Math.ceil((magnetUntil - frame) / 60) + "s");
+  if (frame < slowUntil) bits.push("Slow-mo " + Math.ceil((slowUntil - frame) / 60) + "s");
+  $("powerLine").textContent = bits.join("  ·  ");
+}
+
+/* ---------- spawning: patterns grow with level ---------- */
+function spawnObstacle(){
+  var roll = Math.random();
+  var canFly = level >= 2;
+  if (canFly && roll < 0.28){
+    /* flying drone at head height: duck, do not jump */
+    obstacles.push({kind:"drone", x:W + 40, y:GROUND - 96 - Math.random() * 26, w:52, h:30, bob:Math.random() * 6});
+  } else if (level >= 3 && roll < 0.5){
+    /* double block */
+    var h1 = 40 + Math.random() * 26;
+    obstacles.push({kind:"block", x:W + 40, w:30, h:h1});
+    obstacles.push({kind:"block", x:W + 40 + 58, w:30, h:40 + Math.random() * 26});
+  } else if (roll < 0.72){
+    obstacles.push({kind:"spike", x:W + 40, w:44, h:34 + Math.random() * 18});
+  } else {
+    obstacles.push({kind:"block", x:W + 40, w:28 + Math.random() * 22, h:44 + Math.random() * 44});
+  }
+  var base = 88 - Math.min(34, level * 4);
+  spawnIn = Math.round((base + Math.random() * 46) * diff().gap);
+}
+function spawnCoins(){
+  var arc = Math.random() < 0.55;
+  var n = 5, startX = W + 40;
+  for (var i = 0; i < n; i++){
+    var y = arc
+      ? GROUND - 70 - Math.sin(i / (n - 1) * Math.PI) * 95
+      : GROUND - 56;
+    coins.push({x:startX + i * 42, y:y, r:11, taken:false, spin:Math.random() * 6});
+  }
+  coinIn = 240 + Math.random() * 260;
+}
+function spawnPowerup(){
+  var kinds = ["shield", "magnet", "slow"];
+  var kind = kinds[Math.floor(Math.random() * kinds.length)];
+  powerups.push({kind:kind, x:W + 40, y:GROUND - 120 - Math.random() * 70, r:16, bob:Math.random() * 6});
+  powerIn = 620 + Math.random() * 420;
+}
+function burst(x, y, color, n, power){
+  for (var i = 0; i < n; i++){
+    var a = Math.random() * Math.PI * 2, v = (0.6 + Math.random()) * (power || 3);
+    particles.push({x:x, y:y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 1.4,
+      life:26 + Math.random() * 22, max:48, color:color, size:2 + Math.random() * 3});
+  }
+}
+
+/* ---------- actions ---------- */
+function jump(){
+  if (!running || paused || over) return;
+  ensureAudio();
+  if (player.ground){
+    player.vy = -15.2;
+    player.ground = false;
+    ducking = false;
+    sfx.jump();
+    burst(player.x + 20, GROUND, "#37e0c8", 8, 2.2);
+  }
+}
+function setDuck(on){
+  ducking = on;
+  if (on && player && !player.ground) player.vy = Math.max(player.vy, 13); /* fast fall */
+}
+function hitObstacle(ob){
+  if (frame < invincibleUntil) return;
+  if (shield){
+    shield = false;
+    invincibleUntil = frame + 110;
+    obstacles = obstacles.filter(function(o){ return o !== ob; });
+    burst(player.x + 20, player.y + 26, "#37e0c8", 26, 4);
+    sfx.shield();
+    showBanner("Shield saved you", "Powerup used");
+    updateHud();
+    return;
+  }
+  lives--;
+  invincibleUntil = frame + 130;
+  obstacles = obstacles.filter(function(o){ return o !== ob; });
+  burst(player.x + 20, player.y + 26, "#ff4d6d", 30, 4.4);
+  sfx.hit();
+  updateHud();
+  if (lives <= 0) gameOver();
+  else showBanner(lives + (lives === 1 ? " life left" : " lives left"), "Ouch");
+}
+function gameOver(){
+  over = true; running = false;
+  var finalScore = Math.floor(score);
+  if (finalScore > best){ best = finalScore; localStorage.setItem(BEST_KEY, best); }
+  sfx.over();
+  burst(player.x + 20, player.y + 26, "#ffc94d", 42, 5);
+  draw();
+  $("ovTitle").textContent = "Game over";
+  $("ovScore").hidden = false;
+  $("ovScore").textContent = finalScore;
+  $("ovText").textContent = "Level " + level + " reached, " + coinCount + " coins collected. " +
+    (finalScore >= best && finalScore > 0 ? "That is your best on this device. " : "") +
+    "Save your name to the local leaderboard, or run again.";
+  $("nameRow").hidden = false;
+  $("startBtn").textContent = "Run again";
+  $("overlay").classList.add("show");
+  updateHud();
+}
+$("saveScoreBtn").addEventListener("click", function(){
+  if (scoreSaved) return;
+  var name = $("playerName").value.trim() || "Runner";
+  var entry = {id:Date.now(), name:name, score:Math.floor(score), coins:coinCount, level:level, demo:false};
+  board.push(entry);
+  board.sort(function(a, b){ return b.score - a.score; });
+  board = board.slice(0, 10);
+  lastSavedId = entry.id;
+  scoreSaved = true;
+  saveBoard(); renderBoard();
+  $("saveScoreBtn").textContent = "Saved";
+  setTimeout(function(){ $("saveScoreBtn").textContent = "Save score"; }, 1800);
+});
+
+/* ---------- update ---------- */
+function step(){
+  if (running && !paused && !over){
+    frame++;
+    var slowFactor = frame < slowUntil ? 0.45 : 1;
+    var worldSpeed = speed * slowFactor;
+
+    var newLevel = 1 + Math.floor(score / 450);
+    if (newLevel > level){
+      level = newLevel;
+      speed = diff().base + (level - 1) * diff().gain;
+      showBanner("Level " + level, level >= 3 ? "Double blocks incoming" : level >= 2 ? "Drones incoming, duck" : "Faster now");
+      sfx.level();
+      burst(player.x + 20, player.y, "#7b5cff", 30, 4);
+    }
+    score += worldSpeed * 0.14;
+
+    /* player physics */
+    player.vy += ducking && !player.ground ? 1.5 : 0.78;
+    player.y += player.vy;
+    var standH = ducking && player.ground ? 34 : 56;
+    player.h = standH;
+    if (player.y >= GROUND - player.h){
+      if (!player.ground && player.vy > 6) burst(player.x + 20, GROUND, "#8f96d8", 6, 1.8);
+      player.y = GROUND - player.h;
+      player.vy = 0;
+      player.ground = true;
+    }
+
+    /* parallax scroll */
+    scrollFar = (scrollFar + worldSpeed * 0.18) % W;
+    scrollMid = (scrollMid + worldSpeed * 0.45) % W;
+    scrollGround = (scrollGround + worldSpeed) % 64;
+
+    /* spawns */
+    if (--spawnIn <= 0) spawnObstacle();
+    if (--coinIn <= 0) spawnCoins();
+    if (--powerIn <= 0) spawnPowerup();
+
+    obstacles.forEach(function(o){ o.x -= worldSpeed; if (o.kind === "drone") o.bob += 0.09; });
+    obstacles = obstacles.filter(function(o){ return o.x > -90; });
+    coins.forEach(function(cn){
+      cn.x -= worldSpeed; cn.spin += 0.12;
+      if (frame < magnetUntil && !cn.taken){
+        var dx = (player.x + 20) - cn.x, dy = (player.y + 26) - cn.y;
+        var dist = Math.hypot(dx, dy);
+        if (dist < 190 && dist > 4){ cn.x += dx / dist * 7; cn.y += dy / dist * 7; }
+      }
+    });
+    coins = coins.filter(function(cn){ return cn.x > -40 && !cn.taken; });
+    powerups.forEach(function(p){ p.x -= worldSpeed; p.bob += 0.07; });
+    powerups = powerups.filter(function(p){ return p.x > -50; });
+    particles.forEach(function(p){ p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life--; });
+    particles = particles.filter(function(p){ return p.life > 0; });
+
+    /* collisions: forgiving boxes */
+    var px = player.x + 7, pw = player.w - 14, py = player.y + 4, ph = player.h - 6;
+    for (var i = 0; i < obstacles.length; i++){
+      var o = obstacles[i];
+      var oy = o.kind === "drone" ? o.y + Math.sin(o.bob) * 5 : GROUND - o.h;
+      if (px + pw > o.x + 4 && px < o.x + o.w - 4 && py + ph > oy + 4 && py < oy + o.h - 2){
+        hitObstacle(o);
+        break;
+      }
+    }
+    coins.forEach(function(cn){
+      if (!cn.taken && Math.abs(cn.x - (player.x + 20)) < 34 && Math.abs(cn.y - (player.y + 26)) < 42){
+        cn.taken = true;
+        coinCount++;
+        score += 25;
+        burst(cn.x, cn.y, "#ffc94d", 10, 2.6);
+        sfx.coin();
+      }
+    });
+    powerups = powerups.filter(function(p){
+      var py2 = p.y + Math.sin(p.bob) * 6;
+      if (Math.abs(p.x - (player.x + 20)) < 42 && Math.abs(py2 - (player.y + 26)) < 50){
+        if (p.kind === "shield"){ shield = true; showBanner("Shield on", "Powerup"); }
+        if (p.kind === "magnet"){ magnetUntil = frame + 480; showBanner("Magnet on", "Powerup, 8 seconds"); }
+        if (p.kind === "slow"){ slowUntil = frame + 300; showBanner("Slow-mo", "Powerup, 5 seconds"); }
+        burst(p.x, py2, "#37e0c8", 24, 3.6);
+        sfx.power();
+        return false;
+      }
+      return true;
+    });
+    updateHud();
+  }
+  draw();
+  requestAnimationFrame(step);
+}
+
+/* ---------- drawing ---------- */
+function drawSkyline(offset, baseY, maxH, color, seedStep){
+  ctx.fillStyle = color;
+  for (var x = -offset; x < W; x += seedStep){
+    var idx = Math.round((x + offset) / seedStep);
+    var h = 40 + ((idx * 73) % maxH);
+    var w = seedStep - 14;
+    ctx.fillRect(x, baseY - h, w, h);
+    ctx.fillStyle = "rgba(255,201,77,.55)";
+    for (var wy = baseY - h + 12; wy < baseY - 12; wy += 20){
+      if ((idx * 31 + wy) % 3 === 0) ctx.fillRect(x + 8, wy, 5, 7);
+      if ((idx * 17 + wy) % 4 === 0) ctx.fillRect(x + w - 14, wy, 5, 7);
+    }
+    ctx.fillStyle = color;
+  }
+}
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0a0d26"); sky.addColorStop(0.65, "#1b1250"); sky.addColorStop(1, "#241040");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  /* stars, far layer */
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (var i = 0; i < 70; i++){
+    var sx = ((i * 137 - scrollFar * 2) % W + W) % W;
+    var sy = (i * 53) % 200 + 8;
+    ctx.globalAlpha = 0.35 + (i % 5) / 8;
+    ctx.fillRect(sx, sy, i % 7 === 0 ? 3 : 2, i % 7 === 0 ? 3 : 2);
+  }
+  ctx.globalAlpha = 1;
+
+  /* moon */
+  ctx.save();
+  ctx.shadowBlur = 34; ctx.shadowColor = "#cfd6ff";
+  ctx.fillStyle = "#e8ebff";
+  ctx.beginPath(); ctx.arc(W - 130 - scrollFar * 0.15, 74, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#c9cff2";
+  ctx.beginPath(); ctx.arc(W - 142 - scrollFar * 0.15, 64, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W - 118 - scrollFar * 0.15, 84, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  /* parallax skylines */
+  drawSkyline(scrollFar, GROUND, 150, "#171238", 92);
+  drawSkyline(scrollMid, GROUND, 105, "#221758", 74);
+
+  /* ground plus scrolling grid */
+  ctx.fillStyle = "#0d0f2c"; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.strokeStyle = "#37e0c8"; ctx.lineWidth = 2;
+  ctx.shadowBlur = 12; ctx.shadowColor = "#37e0c8";
+  ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(W, GROUND); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(123,92,255,.5)"; ctx.lineWidth = 1;
+  for (var gx = -scrollGround; gx < W; gx += 64){
+    ctx.beginPath(); ctx.moveTo(gx, GROUND + 4); ctx.lineTo(gx - 18, H); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(0, GROUND + 24); ctx.lineTo(W, GROUND + 24); ctx.stroke();
+
+  /* coins */
+  coins.forEach(function(cn){
+    var squash = Math.abs(Math.cos(cn.spin)) * 0.7 + 0.3;
+    ctx.save();
+    ctx.shadowBlur = 14; ctx.shadowColor = "#ffc94d";
+    ctx.fillStyle = "#ffc94d";
+    ctx.beginPath(); ctx.ellipse(cn.x, cn.y, cn.r * squash, cn.r, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#a8740a";
+    ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("c", cn.x, cn.y + 1);
+    ctx.restore();
+  });
+
+  /* powerups */
+  var pColors = {shield:"#37e0c8", magnet:"#ffc94d", slow:"#9b8cff"};
+  var pLetters = {shield:"S", magnet:"M", slow:"◐"};
+  powerups.forEach(function(p){
+    var y = p.y + Math.sin(p.bob) * 6;
+    ctx.save();
+    ctx.shadowBlur = 20; ctx.shadowColor = pColors[p.kind];
+    ctx.strokeStyle = pColors[p.kind]; ctx.lineWidth = 3;
+    ctx.fillStyle = "rgba(10,13,38,.9)";
+    ctx.beginPath(); ctx.arc(p.x, y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pColors[p.kind];
+    ctx.font = "bold 16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(pLetters[p.kind], p.x, y + 1);
+    ctx.restore();
+  });
+
+  /* obstacles and enemies */
+  obstacles.forEach(function(o){
+    ctx.save();
+    if (o.kind === "drone"){
+      var y = o.y + Math.sin(o.bob) * 5;
+      ctx.shadowBlur = 16; ctx.shadowColor = "#ff4d6d";
+      ctx.fillStyle = "#3a1030";
+      ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(o.x, y, o.w, o.h, 12); else ctx.rect(o.x, y, o.w, o.h);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ff4d6d";
+      ctx.beginPath(); ctx.arc(o.x + 14, y + 15, 5, 0, Math.PI * 2); ctx.fill();
+      var rotor = Math.sin(frame * 0.9) * 12;
+      ctx.strokeStyle = "rgba(255,255,255,.75)";
+      ctx.beginPath(); ctx.moveTo(o.x + 26 - 16 - rotor * 0.3, y - 5); ctx.lineTo(o.x + 26 + 16 + rotor * 0.3, y - 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(o.x + 26, y - 5); ctx.lineTo(o.x + 26, y); ctx.stroke();
+    } else if (o.kind === "spike"){
+      ctx.shadowBlur = 14; ctx.shadowColor = "#ff4d6d";
+      ctx.fillStyle = "#ff4d6d";
+      var spikes = 3, sw = o.w / spikes;
+      for (var s = 0; s < spikes; s++){
+        ctx.beginPath();
+        ctx.moveTo(o.x + s * sw, GROUND);
+        ctx.lineTo(o.x + s * sw + sw / 2, GROUND - o.h);
+        ctx.lineTo(o.x + (s + 1) * sw, GROUND);
+        ctx.closePath(); ctx.fill();
+      }
+    } else {
+      ctx.shadowBlur = 16; ctx.shadowColor = "#ff4d6d";
+      ctx.fillStyle = "#2a0f2e";
+      ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 2;
+      ctx.fillRect(o.x, GROUND - o.h, o.w, o.h);
+      ctx.strokeRect(o.x, GROUND - o.h, o.w, o.h);
+      ctx.strokeStyle = "rgba(255,77,109,.45)";
+      ctx.beginPath();
+      ctx.moveTo(o.x, GROUND - o.h); ctx.lineTo(o.x + o.w, GROUND);
+      ctx.moveTo(o.x + o.w, GROUND - o.h); ctx.lineTo(o.x, GROUND);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  /* player, with invincibility blink and shield ring */
+  var blink = frame < invincibleUntil && Math.floor(frame / 5) % 2 === 0;
+  ctx.save();
+  if (blink) ctx.globalAlpha = 0.35;
+  var legSwing = player.ground && running && !paused ? Math.sin(frame * 0.45) * 9 : 0;
+  ctx.shadowBlur = 20; ctx.shadowColor = "#37e0c8";
+  ctx.fillStyle = "#37e0c8";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(player.x, player.y, player.w, player.h - 12, 12);
+  else ctx.rect(player.x, player.y, player.w, player.h - 12);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  /* visor eye */
+  ctx.fillStyle = "#0b0e24";
+  ctx.fillRect(player.x + 22, player.y + 12, 13, 8);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(player.x + 29, player.y + 14, 4, 4);
+  /* scarf trail */
+  ctx.fillStyle = "#ff4d6d";
+  ctx.beginPath();
+  ctx.moveTo(player.x + 2, player.y + 16);
+  ctx.lineTo(player.x - 20 - (running ? Math.sin(frame * 0.3) * 4 : 0), player.y + 24);
+  ctx.lineTo(player.x + 2, player.y + 30);
+  ctx.closePath(); ctx.fill();
+  /* legs */
+  ctx.strokeStyle = "#37e0c8"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(player.x + 13, player.y + player.h - 12);
+  ctx.lineTo(player.x + 13 + legSwing, GROUND - 2);
+  ctx.moveTo(player.x + 27, player.y + player.h - 12);
+  ctx.lineTo(player.x + 27 - legSwing, GROUND - 2);
+  ctx.stroke();
+  ctx.restore();
+
+  if (shield){
+    ctx.save();
+    ctx.strokeStyle = "rgba(55,224,200,.9)"; ctx.lineWidth = 3;
+    ctx.shadowBlur = 18; ctx.shadowColor = "#37e0c8";
+    ctx.beginPath();
+    ctx.arc(player.x + 20, player.y + player.h / 2, 42 + Math.sin(frame * 0.12) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (frame < slowUntil){
+    ctx.fillStyle = "rgba(123,92,255,.10)";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* particles */
+  particles.forEach(function(p){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = 8; ctx.shadowColor = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  if (paused && running){
+    ctx.fillStyle = "rgba(5,6,20,.55)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#eef0ff";
+    ctx.font = "bold 42px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("Paused", W / 2, H / 2);
+    ctx.font = "16px system-ui"; ctx.fillStyle = "#a9aede";
+    ctx.fillText("Press P or Resume to keep running", W / 2, H / 2 + 34);
+  }
+}
+
+/* ---------- controls ---------- */
+function togglePause(){
+  if (!running || over) return;
+  paused = !paused;
+  $("pauseBtn").textContent = paused ? "Resume" : "Pause";
+  draw();
+}
+function setSound(on){
+  soundOn = on;
+  $("soundBtn").textContent = "Sound: " + (on ? "on" : "off");
+  $("soundSelect").value = on ? "on" : "off";
+}
+$("startBtn").addEventListener("click", startRun);
+$("jumpBtn").addEventListener("click", function(){ if (!running && !over) startRun(); else jump(); });
+$("pauseBtn").addEventListener("click", togglePause);
+$("restartBtn").addEventListener("click", startRun);
+$("soundBtn").addEventListener("click", function(){ setSound(!soundOn); if (soundOn) ensureAudio(); });
+$("soundSelect").addEventListener("change", function(){ setSound($("soundSelect").value === "on"); });
+$("difficulty").addEventListener("change", function(){ if (!running) { reset(); } });
+
+var duckBtn = $("duckBtn");
+duckBtn.addEventListener("pointerdown", function(e){ e.preventDefault(); ensureAudio(); setDuck(true); });
+["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){
+  duckBtn.addEventListener(ev, function(){ setDuck(false); });
+});
+c.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  if (!running && !over) return; /* overlay Start button begins, so sound has a clear press */
+  jump();
+});
+addEventListener("keydown", function(e){
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+  if (e.code === "Space" || e.code === "ArrowUp"){
+    e.preventDefault();
+    if (!running) startRun(); else jump();
+  } else if (e.code === "ArrowDown"){
+    e.preventDefault(); setDuck(true);
+  } else if (e.code === "KeyP"){
+    togglePause();
+  } else if (e.code === "KeyR"){
+    startRun();
+  } else if (e.code === "KeyM"){
+    setSound(!soundOn);
+  }
+});
+addEventListener("keyup", function(e){
+  if (e.code === "ArrowDown") setDuck(false);
+});
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden && running && !paused) togglePause();
+});
+
+/* ---------- boot: ready state, nothing moves or sounds until Start ---------- */
+saveBoard();
+renderBoard();
+reset();
+step();
+</script>
+</body>
+</html>
