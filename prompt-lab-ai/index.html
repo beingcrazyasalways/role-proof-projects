@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompt Lab - AI Workflow Demo</title>
+<meta name="description" content="Prompt builder with transparent rule-based scoring, template library, version history and A/B compare. Static demo, no AI model runs.">
+<style>
+:root{--bg:#0f1319;--surface:#171e28;--surface2:#10161f;--ink:#f0eadf;--muted:#a9b4c2;--accent:#ffb454;--accent-ink:#1a1206;--ok:#5fd3ae;--bad:#ff8a7a;--line:#2a3442;--radius:16px}
+body.light{--bg:#faf6ef;--surface:#ffffff;--surface2:#f3ede1;--ink:#1c1a16;--muted:#5f5a52;--accent:#b45a00;--accent-ink:#ffffff;--ok:#17634f;--bad:#c92a1d;--line:#ddd3c2}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;transition:background .25s,color .25s}
+body.reduce *{transition:none!important;animation:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.layout{display:grid;grid-template-columns:244px 1fr;min-height:100vh}
+aside{background:var(--surface2);border-right:1px solid var(--line);padding:26px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px}
+.brand{font-family:Georgia,serif;font-size:28px;line-height:1.1}.brand span{color:var(--accent)}
+.kicker{letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:var(--muted)}
+nav{display:grid;gap:6px}nav button{text-align:left;background:transparent;border:0;color:inherit;padding:12px 14px;border-radius:12px;cursor:pointer;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+nav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+nav kbd{opacity:.65;font-size:11px;border:1px solid currentColor;border-radius:5px;padding:1px 5px}
+.side-note{margin-top:auto;font-size:13px;color:var(--muted);line-height:1.65}
+main{padding:34px clamp(16px,4vw,48px) 72px;max-width:1180px;width:100%;margin:0 auto}
+h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(38px,6vw,62px);line-height:1.03;margin:14px 0 12px}
+h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(27px,4vw,37px);margin:14px 0 8px}
+h3{margin:0 0 9px;font-size:17px}.lede{color:var(--muted);max-width:70ch}.small{color:var(--muted);font-size:.9em}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:12.5px;background:var(--surface);margin:0 6px 6px 0}
+.pill.demo{border-color:var(--accent);color:var(--accent);font-weight:700;letter-spacing:.06em}
+.honest{border:1px solid var(--accent);border-radius:var(--radius);padding:15px 18px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));margin:16px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+section.panel{display:none}section.panel.active{display:block;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btn{min-height:44px;padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.soft{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:transparent;color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}.btn.sm{padding:8px 13px;font-size:.92em}
+.field{display:grid;gap:6px;margin-bottom:13px}.field label{font-weight:600;font-size:.92em}
+.field input,.field select,.field textarea{min-height:44px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);width:100%}
+.field textarea{min-height:82px;resize:vertical}.hint{font-size:.85em;color:var(--muted)}
+.count{font-size:.8em;color:var(--muted);text-align:right}
+.badge{display:inline-flex;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.hot{color:var(--accent);border-color:var(--accent)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:16px;line-height:1.65;font-size:14px;max-height:380px;overflow:auto}
+.score{font-family:Georgia,serif;font-size:56px;line-height:1}.score small{font-size:20px;color:var(--muted)}
+.bar{height:11px;background:color-mix(in srgb,var(--ink) 13%,transparent);border-radius:99px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
+.rule{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}.rule .mark{font-weight:800}.rule .mark.pass{color:var(--ok)}.rule .mark.miss{color:var(--bad)}
+.rule .tip{color:var(--muted);font-size:.86em}
+.tpl{display:flex;flex-direction:column;gap:8px}.tpl p{margin:0}.tpl .row{margin-top:auto}
+.chip{min-height:44px;padding:9px 15px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.switch{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--line);padding:10px 14px;border-radius:99px;cursor:pointer;min-height:44px}
+.switch input{width:20px;height:20px;accent-color:var(--accent)}
+.empty{border:2px dashed var(--line);border-radius:var(--radius);padding:32px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-family:Georgia,serif;font-size:24px;color:var(--ink);margin-bottom:6px}
+.ver{display:grid;grid-template-columns:1fr auto;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.ver:last-child{border-bottom:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,90px);background:var(--accent);color:var(--accent-ink);font-weight:700;padding:13px 20px;border-radius:99px;z-index:50;transition:transform .3s;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--surface);padding:10px 14px;z-index:99}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+.stat{font-family:Georgia,serif;font-size:40px;line-height:1}
+.winner{outline:2px solid var(--ok);outline-offset:2px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;padding:18px;border-right:0;border-bottom:1px solid var(--line)}nav{grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}nav kbd{display:none}.side-note{display:none}main{padding-top:22px}}
+</style></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+<aside>
+  <div><div class="kicker">AI workflow demo</div><div class="brand">Prompt<br><span>Lab</span></div></div>
+  <nav id="nav" aria-label="Sections">
+    <button data-panel="builder" aria-current="page">Builder <kbd>1</kbd></button>
+    <button data-panel="templates">Templates <kbd>2</kbd></button>
+    <button data-panel="versions">Versions <kbd>3</kbd></button>
+    <button data-panel="compare">A/B compare <kbd>4</kbd></button>
+    <button data-panel="settings">Settings <kbd>5</kbd></button>
+  </nav>
+  <p class="side-note">Scoring is transparent rules in plain JavaScript. You can read every rule and exactly why points were given or withheld.</p>
+</aside>
+<main id="main">
+  <span class="pill demo">STATIC DEMO</span><span class="pill">Seeded sample templates, labelled demo</span><span class="pill">Works offline in this page</span>
+  <div class="honest"><b>Honest note:</b> <span class="small" style="color:inherit">No AI model runs in this page and nothing is sent to any server. The score is rule-based JavaScript checking clarity, context, format and constraints. In production the same structure feeds a real model API, with this score as a pre-send quality gate. The copy button is how you take a finished prompt into any AI tool.</span></div>
+
+  <section class="panel active" id="panel-builder">
+    <h1>Build a prompt<br>that earns its answer.</h1>
+    <p class="lede">Fill the five parts. The lab assembles the prompt and scores it live out of 100, rule by rule, with a fix tip for everything missing.</p>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>Prompt builder</h3>
+        <div class="field"><label for="b-role">Role, who should the model be?</label>
+          <input id="b-role" value="You are a senior customer support engineer"><span class="count" data-count="b-role"></span></div>
+        <div class="field"><label for="b-task">Task, what exactly should it do?</label>
+          <textarea id="b-task">Explain how to reset a cloud dashboard password to a first time user, step by step.</textarea><span class="count" data-count="b-task"></span></div>
+        <div class="field"><label for="b-context">Context, who is it for and what is the situation?</label>
+          <textarea id="b-context">The user is on a phone, has no laptop, and must not lose their open support ticket.</textarea><span class="count" data-count="b-context"></span></div>
+        <div class="field"><label for="b-format">Output format</label>
+          <select id="b-format">
+            <option>Numbered steps, maximum 6</option><option>Short paragraph</option>
+            <option>Table with two columns</option><option>Bullet list with headings</option>
+            <option>JSON with named fields</option><option value="">No format chosen</option>
+          </select></div>
+        <div class="field"><label for="b-constraints">Constraints, limits on length, tone or scope</label>
+          <input id="b-constraints" value="Simple English, no jargon, under 120 words"><span class="count" data-count="b-constraints"></span></div>
+        <div class="field"><label for="b-example">Example of a good answer (optional, earns points)</label>
+          <textarea id="b-example" placeholder="Paste a short example of the style you want"></textarea><span class="count" data-count="b-example"></span></div>
+        <div class="row">
+          <button class="btn primary" id="save-version">Save as version</button>
+          <button class="btn" id="clear-builder">Clear all</button>
+          <button class="btn soft" data-go="templates">Load a template</button>
+        </div>
+      </div>
+      <div class="card"><h3>Live score</h3>
+        <div class="score"><span id="score-num">0</span><small> / 100</small></div>
+        <div class="bar"><i id="score-bar" style="width:0%"></i></div>
+        <p class="small" id="score-verdict"></p>
+        <div id="rules"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Assembled prompt</h3>
+      <pre id="prompt-out" tabindex="0"></pre>
+      <div class="row">
+        <button class="btn primary" id="copy-prompt">Copy prompt</button>
+        <button class="btn" id="download-prompt">Download .txt</button>
+        <button class="btn" id="download-json">Export .json</button>
+        <span class="small" id="prompt-meta"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-templates">
+    <h2>Templates library</h2>
+    <p class="lede">Seeded demo templates. Search, filter by category, then load one into the builder and make it yours.</p>
+    <div class="field" style="margin-top:16px;max-width:460px"><label for="tpl-search">Search templates</label>
+      <input id="tpl-search" type="search" placeholder="Try support, sales, code"></div>
+    <div class="row" id="tpl-cats" role="group" aria-label="Filter by category"></div>
+    <div class="grid g3" id="tpl-grid" style="margin-top:16px"></div>
+    <div class="empty" id="tpl-empty" hidden><div class="big">No templates match</div>
+      <p class="small">Empty state (demo). Try a shorter search or pick All categories.</p>
+      <button class="btn sm" id="tpl-reset">Reset filters</button></div>
+  </section>
+
+  <section class="panel" id="panel-versions">
+    <h2>Version history</h2>
+    <p class="lede">Save versions as you improve a prompt. Restore any version into the builder, and see a diff summary against the previous one. Versions live in this browser only.</p>
+    <div class="row" style="margin:16px 0">
+      <button class="btn primary" id="save-version-2">Save current as version</button>
+      <button class="btn" id="seed-versions">Load demo versions</button>
+      <button class="btn" id="clear-versions">Delete all</button>
+    </div>
+    <div class="card" id="versions-card"><div id="versions-list"></div>
+      <div class="empty" id="versions-empty"><div class="big">No versions saved yet</div>
+      <p class="small">Build a prompt, save it, improve it, save again. The diff summary shows what changed and how the score moved.</p></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-compare">
+    <h2>A/B compare</h2>
+    <p class="lede">Paste two prompt drafts. Both are scored with the same transparent rules, side by side, so the better draft wins on evidence, not vibes.</p>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card" id="card-a"><h3>Prompt A</h3>
+        <div class="field"><label for="cmp-a">Draft A</label>
+        <textarea id="cmp-a" style="min-height:170px">Write something about our cafe for Instagram.</textarea></div>
+        <div class="score" style="font-size:40px"><span id="score-a">0</span><small> / 100</small></div>
+        <div class="bar"><i id="bar-a" style="width:0%"></i></div>
+        <div id="rules-a"></div>
+        <button class="btn sm" id="copy-a">Copy A</button></div>
+      <div class="card" id="card-b"><h3>Prompt B</h3>
+        <div class="field"><label for="cmp-b">Draft B</label>
+        <textarea id="cmp-b" style="min-height:170px">You are a social media writer for a small cafe. Task: write one Instagram caption announcing our new monsoon menu for regular customers in the neighbourhood. Format: caption under 60 words plus 5 hashtags. Constraints: warm tone, no discount claims, mention one dish by name.</textarea></div>
+        <div class="score" style="font-size:40px"><span id="score-b">0</span><small> / 100</small></div>
+        <div class="bar"><i id="bar-b" style="width:0%"></i></div>
+        <div id="rules-b"></div>
+        <button class="btn sm" id="copy-b">Copy B</button></div>
+    </div>
+    <div class="honest" id="compare-verdict" style="margin-top:14px"></div>
+    <div class="row"><button class="btn" id="swap-ab">Swap A and B</button>
+    <button class="btn soft" id="use-winner">Load winner into builder fields</button></div>
+    <p class="hint" style="margin-top:10px">Free-text drafts are scored by detecting role, task, context, format, constraint and example signals in the text. The builder scores its structured fields with the same rule weights.</p>
+  </section>
+
+  <section class="panel" id="panel-settings">
+    <h2>Settings</h2>
+    <p class="lede">Preferences for this demo, saved in this browser only.</p>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h3>Appearance</h3>
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="set-light"> Light mode</label>
+          <label class="switch"><input type="checkbox" id="set-reduce"> Reduce motion</label>
+        </div>
+        <div class="field" style="margin-top:14px"><label for="set-target">Target score to aim for</label>
+          <select id="set-target"><option value="60">60, good enough draft</option><option value="75" selected>75, solid prompt</option><option value="90">90, excellent prompt</option></select>
+          <span class="hint">The builder verdict measures your score against this target.</span></div>
+      </div>
+      <div class="card"><h3>Scoring rules, in the open</h3>
+        <div id="settings-rules"></div>
+        <p class="hint" style="margin-top:10px">These weights are the whole scoring system. There is no hidden model judging you.</p>
+      </div>
+      <div class="card"><h3>Your data</h3>
+        <p class="small">Versions and settings are stored in localStorage on this device. Nothing is uploaded.</p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="export-all">Export versions JSON</button>
+          <button class="btn" id="wipe-all">Erase saved data</button>
+        </div></div>
+      <div class="card"><h3>Keyboard shortcuts</h3>
+        <p class="small"><span class="mono">1 to 5</span> switch sections &nbsp; <span class="mono">S</span> save version &nbsp; <span class="mono">C</span> copy prompt. Shortcuts pause while you type in a field.</p></div>
+    </div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let toastTimer=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ---------- scoring engine: transparent rules ---------- */
+const RULES=[
+ {id:"role",label:"Role is named",pts:15,tip:"Start with who the model should be, for example: You are a senior support engineer."},
+ {id:"task",label:"Task is specific",pts:25,tip:"Say exactly what to produce. Vague verbs like write something score low; name the deliverable."},
+ {id:"context",label:"Context is given",pts:20,tip:"Add who it is for, their situation, and anything the model must not break."},
+ {id:"format",label:"Output format is chosen",pts:15,tip:"Pick a shape: numbered steps, a table, bullets with headings, or JSON fields."},
+ {id:"constraints",label:"Constraints set limits",pts:15,tip:"Limit length, tone or scope, for example: under 120 words, simple English, no jargon."},
+ {id:"example",label:"Example or success test included",pts:10,tip:"Paste one short example of a good answer, or state how success will be judged."}
+];
+function scoreParts(p){
+  const checks={
+    role:p.role.trim().length>=12,
+    task:p.task.trim().length>=40,
+    context:p.context.trim().length>=30,
+    format:!!p.format.trim(),
+    constraints:p.constraints.trim().length>=15,
+    example:(p.example||"").trim().length>=20
+  };
+  const rules=RULES.map(r=>({...r,pass:!!checks[r.id],earned:checks[r.id]?r.pts:0}));
+  return{rules,total:rules.reduce((a,r)=>a+r.earned,0)};
+}
+function scoreFreeText(text){
+  const t=" "+text.toLowerCase()+" ";
+  const has=(...words)=>words.some(w=>t.includes(w));
+  const checks={
+    role:has("you are","act as","as a ","as an "),
+    task:text.trim().length>=60&&has("write","explain","create","list","summar","draft","generate","describe","plan","review","translate","fix"),
+    context:text.trim().length>=140||has("for ","audience","customer","user","reader","neighbourhood","neighborhood","beginner"),
+    format:has("format","steps","bullet","table","paragraph","list","json","headings","caption","hashtag"),
+    constraints:has("under ","maximum","max ","no ","avoid","only","words","tone","simple"),
+    example:has("example","for instance","like this","success")
+  };
+  const rules=RULES.map(r=>({...r,pass:!!checks[r.id],earned:checks[r.id]?r.pts:0}));
+  return{rules,total:rules.reduce((a,r)=>a+r.earned,0)};
+}
+function rulesHtml(result){
+  return result.rules.map(r=>
+    '<div class="rule"><span class="mark '+(r.pass?"pass":"miss")+'">'+(r.pass?"Pass":"Miss")+'</span>'+
+    '<span>'+esc(r.label)+(r.pass?"":'<br><span class="tip">Fix: '+esc(r.tip)+'</span>')+'</span>'+
+    '<span class="badge '+(r.pass?"ok":"bad")+'">'+r.earned+" / "+r.pts+"</span></div>"
+  ).join("");
+}
+
+/* ---------- builder ---------- */
+const FIELDS=["role","task","context","format","constraints","example"];
+function readBuilder(){const p={};FIELDS.forEach(f=>p[f]=$("#b-"+f).value);return p;}
+function assemble(p){
+  const parts=[];
+  if(p.role.trim())parts.push(p.role.trim().replace(/\.?$/,"."));
+  if(p.task.trim())parts.push("Task: "+p.task.trim());
+  if(p.context.trim())parts.push("Context: "+p.context.trim());
+  if(p.format.trim())parts.push("Format: "+p.format.trim()+".");
+  if(p.constraints.trim())parts.push("Constraints: "+p.constraints.trim().replace(/\.?$/,"."));
+  if(p.example.trim())parts.push("Example of a good answer:\n"+p.example.trim());
+  return parts.join("\n\n")||"Your assembled prompt will appear here. Fill at least the task to begin.";
+}
+let target=75;
+try{target=+localStorage.getItem("pl-target")||75;}catch(e){}
+function refreshBuilder(){
+  const p=readBuilder(),result=scoreParts(p),text=assemble(p);
+  $("#score-num").textContent=result.total;
+  $("#score-bar").style.width=result.total+"%";
+  const missing=result.rules.filter(r=>!r.pass).length;
+  $("#score-verdict").textContent=result.total>=target
+    ?"Target reached ("+target+"). "+(missing?missing+" rule(s) still missing, listed below.":"Every rule passes. Copy it into any AI tool.")
+    :(target-result.total)+" points below your target of "+target+". Fix the missed rules below, biggest points first.";
+  $("#rules").innerHTML=rulesHtml(result);
+  $("#prompt-out").textContent=text;
+  const words=text.split(/\s+/).filter(Boolean).length;
+  $("#prompt-meta").textContent=words+" words, "+text.length+" characters, score "+result.total+" / 100";
+  $$("[data-count]").forEach(el=>{el.textContent=$("#"+el.dataset.count).value.trim().length+" characters";});
+  return{parts:p,result,text};
+}
+FIELDS.forEach(f=>$("#b-"+f).addEventListener("input",refreshBuilder));
+$("#clear-builder").addEventListener("click",()=>{
+  FIELDS.forEach(f=>$("#b-"+f).value=f==="format"?"":"");
+  refreshBuilder();toast("Builder cleared. A blank prompt scores honestly low.");
+});
+async function copyText(text,label){
+  try{await navigator.clipboard.writeText(text);toast(label+" copied");}
+  catch(e){toast("Copy blocked by the browser. Select the text and copy manually.");}
+}
+function download(name,content,type){
+  const blob=new Blob([content],{type:type||"text/plain"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  URL.revokeObjectURL(a.href);toast("Downloaded "+name);
+}
+$("#copy-prompt").addEventListener("click",()=>copyText(refreshBuilder().text,"Prompt"));
+$("#download-prompt").addEventListener("click",()=>download("prompt.txt",refreshBuilder().text));
+$("#download-json").addEventListener("click",()=>{
+  const b=refreshBuilder();
+  download("prompt.json",JSON.stringify({parts:b.parts,prompt:b.text,score:b.result.total,rules:b.result.rules.map(r=>({rule:r.label,pass:r.pass,points:r.earned+" / "+r.pts}))},null,2),"application/json");
+});
+
+/* ---------- templates ---------- */
+const TEMPLATES=[
+ {name:"Support reply, first time user",cat:"Support",desc:"Calm step by step help for a user on a phone.",parts:{role:"You are a senior customer support engineer",task:"Explain how to reset a cloud dashboard password to a first time user, step by step.",context:"The user is on a phone, has no laptop, and must not lose their open support ticket.",format:"Numbered steps, maximum 6",constraints:"Simple English, no jargon, under 120 words",example:""}},
+ {name:"Cafe Instagram caption",cat:"Marketing",desc:"One caption that sounds like a person, not an ad.",parts:{role:"You are a social media writer for a small neighbourhood cafe",task:"Write one Instagram caption announcing the new monsoon menu to regular customers.",context:"Regulars know the owner by name. The menu adds masala corn soup and filter coffee.",format:"Bullet list with headings",constraints:"Under 60 words, warm tone, no discount claims, end with 5 hashtags",example:""}},
+ {name:"Sales follow-up message",cat:"Sales",desc:"A short human follow-up after a demo, no pressure.",parts:{role:"You are a founder writing to a small business owner you met yesterday",task:"Write a follow-up message after showing them a demo website for their clothing store.",context:"They liked the online catalogue but worried about price. No price has been quoted yet.",format:"Short paragraph",constraints:"Under 70 words, simple sentences, no hype, one clear next step",example:""}},
+ {name:"Code review checklist",cat:"Engineering",desc:"Review a function for bugs, security and clarity.",parts:{role:"You are a senior engineer doing a careful code review",task:"Review the pasted function for bugs, security issues and readability problems, in that order.",context:"The code handles user login for a small business app. Correctness matters more than style.",format:"Table with two columns",constraints:"Only flag real issues, quote the exact line, suggest the smallest fix",example:""}},
+ {name:"Explain like a teacher",cat:"Learning",desc:"Teach a hard topic with a real life example.",parts:{role:"You are a patient teacher for a complete beginner",task:"Explain what an API is and why apps use APIs, using one everyday example.",context:"The learner runs a small shop and has never written code.",format:"Bullet list with headings",constraints:"Simple English, one example only, under 180 words, end with one check question",example:""}},
+ {name:"Meeting notes to actions",cat:"Operations",desc:"Turn messy notes into owned action items.",parts:{role:"You are an operations assistant who writes crisp meeting summaries",task:"Turn the pasted meeting notes into decisions made and action items with owners.",context:"Three founders, weekly planning. Anything without an owner must be flagged, not guessed.",format:"Table with two columns",constraints:"Do not invent owners or dates, mark unknowns as To confirm",example:""}},
+ {name:"Product description",cat:"Marketing",desc:"Honest product copy from real features only.",parts:{role:"You are a copywriter for a small clothing store",task:"Write a product description for a cotton kurta using only the features listed in context.",context:"Handloom cotton, sizes S to XXL, two colours, made in India. No other claims are verified.",format:"Short paragraph",constraints:"Under 80 words, no fake claims, no superlatives like best ever",example:""}},
+ {name:"Interview answer practice",cat:"Learning",desc:"Practise one interview answer with feedback rules.",parts:{role:"You are an interview coach for a junior support role",task:"Ask me one interview question, wait for my answer, then score it and show a stronger version.",context:"I have cloud dashboard support experience and a cybersecurity degree. Keep answers honest, no invented experience.",format:"Numbered steps, maximum 6",constraints:"One question at a time, simple English, feedback under 100 words",example:""}},
+ {name:"Data summary for owner",cat:"Operations",desc:"Explain numbers to a non-technical owner.",parts:{role:"You are an analyst explaining numbers to a shop owner",task:"Summarise the pasted weekly sales numbers: what went up, what went down, and one likely reason each.",context:"The owner reads on a phone and trusts plain words over charts.",format:"Bullet list with headings",constraints:"Under 150 words, no jargon, never invent a cause, say unclear when it is",example:""}}
+];
+let tplCat="All";
+function renderCats(){
+  const cats=["All",...new Set(TEMPLATES.map(t=>t.cat))];
+  $("#tpl-cats").innerHTML=cats.map(c=>'<button class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(c===tplCat)+'">'+esc(c)+"</button>").join("");
+  $$("#tpl-cats .chip").forEach(b=>b.addEventListener("click",()=>{tplCat=b.dataset.cat;renderCats();renderTemplates();}));
+}
+function renderTemplates(){
+  const q=$("#tpl-search").value.trim().toLowerCase();
+  const list=TEMPLATES.filter(t=>(tplCat==="All"||t.cat===tplCat)&&(!q||(t.name+" "+t.cat+" "+t.desc).toLowerCase().includes(q)));
+  $("#tpl-grid").innerHTML=list.map(t=>{
+    const s=scoreParts(t.parts).total;
+    return '<div class="card tpl"><div class="row"><span class="badge hot">'+esc(t.cat)+'</span><span class="badge '+(s>=75?"ok":"")+'">Scores '+s+" / 100</span></div>"+
+    "<h3>"+esc(t.name)+"</h3><p class='small'>"+esc(t.desc)+"</p>"+
+    '<div class="row"><button class="btn primary sm" data-load="'+esc(t.name)+'">Load in builder</button></div></div>';
+  }).join("");
+  $("#tpl-empty").hidden=list.length>0;
+  $$("[data-load]").forEach(b=>b.addEventListener("click",()=>{
+    const t=TEMPLATES.find(x=>x.name===b.dataset.load);
+    FIELDS.forEach(f=>$("#b-"+f).value=t.parts[f]||"");
+    refreshBuilder();showPanel("builder");toast("Template loaded: "+t.name);
+  }));
+}
+$("#tpl-search").addEventListener("input",renderTemplates);
+$("#tpl-reset").addEventListener("click",()=>{$("#tpl-search").value="";tplCat="All";renderCats();renderTemplates();});
+
+/* ---------- versions ---------- */
+let versions=[];
+try{versions=JSON.parse(localStorage.getItem("pl-versions")||"[]");}catch(e){versions=[];}
+function persistVersions(){try{localStorage.setItem("pl-versions",JSON.stringify(versions));}catch(e){}}
+function diffSummary(prev,cur){
+  if(!prev)return "First saved version. Score "+cur.score+" / 100.";
+  const changed=FIELDS.filter(f=>(prev.parts[f]||"")!==(cur.parts[f]||""));
+  const delta=cur.score-prev.score;
+  const scorePart=delta===0?"score unchanged at "+cur.score:("score "+(delta>0?"up "+delta:"down "+Math.abs(delta))+" to "+cur.score+" / 100");
+  return (changed.length?"Changed: "+changed.join(", ")+". ":"No field changes. ")+scorePart+".";
+}
+function saveVersion(){
+  const b=refreshBuilder();
+  const v={id:Date.now(),label:"Version "+(versions.length+1),when:new Date().toLocaleString(),parts:b.parts,text:b.text,score:b.result.total};
+  v.diff=diffSummary(versions[versions.length-1],v);
+  versions.push(v);persistVersions();renderVersions();
+  toast(v.label+" saved, score "+v.score+" / 100");
+}
+function renderVersions(){
+  $("#versions-empty").hidden=versions.length>0;
+  $("#versions-list").innerHTML=versions.map((v,i)=>
+    '<div class="ver"><div><b>'+esc(v.label)+'</b> <span class="badge '+(v.score>=75?"ok":"")+'">'+v.score+" / 100</span>"+
+    '<div class="small">'+esc(v.when)+" (demo data, this browser only)</div>"+
+    '<div class="small">Diff vs previous: '+esc(v.diff||"")+"</div>"+
+    '<div class="small mono">'+esc(v.text.slice(0,110))+(v.text.length>110?"...":"")+"</div></div>"+
+    '<div class="row"><button class="btn sm" data-restore="'+i+'">Restore</button>'+
+    '<button class="btn sm" data-copyver="'+i+'">Copy</button>'+
+    '<button class="btn sm" data-delver="'+i+'">Delete</button></div></div>'
+  ).join("");
+  $$("[data-restore]").forEach(b=>b.addEventListener("click",()=>{
+    const v=versions[+b.dataset.restore];
+    FIELDS.forEach(f=>$("#b-"+f).value=v.parts[f]||"");
+    refreshBuilder();showPanel("builder");toast(v.label+" restored into the builder");
+  }));
+  $$("[data-copyver]").forEach(b=>b.addEventListener("click",()=>copyText(versions[+b.dataset.copyver].text,"Version prompt")));
+  $$("[data-delver]").forEach(b=>b.addEventListener("click",()=>{
+    versions.splice(+b.dataset.delver,1);persistVersions();renderVersions();toast("Version deleted");
+  }));
+}
+$("#save-version").addEventListener("click",saveVersion);
+$("#save-version-2").addEventListener("click",saveVersion);
+$("#clear-versions").addEventListener("click",()=>{versions=[];persistVersions();renderVersions();toast("All versions deleted");});
+$("#seed-versions").addEventListener("click",()=>{
+  const drafts=[
+    {role:"",task:"Write a caption for our cafe.",context:"",format:"",constraints:"",example:""},
+    {role:"You are a social media writer for a small cafe",task:"Write one Instagram caption announcing the new monsoon menu to regular customers.",context:"Regulars know the owner by name.",format:"Short paragraph",constraints:"Under 60 words, warm tone",example:""},
+    {role:"You are a social media writer for a small neighbourhood cafe",task:"Write one Instagram caption announcing the new monsoon menu to regular customers, naming one dish.",context:"Regulars know the owner by name. New dishes: masala corn soup and filter coffee.",format:"Bullet list with headings",constraints:"Under 60 words, warm tone, no discount claims, end with 5 hashtags",example:"Rain outside, soup inside. Monsoon menu is on, come say hello."}
+  ];
+  drafts.forEach(parts=>{
+    const result=scoreParts(parts);
+    const v={id:Date.now()+Math.random(),label:"Version "+(versions.length+1)+" (demo)",when:new Date().toLocaleString(),parts,text:assemble(parts),score:result.total};
+    v.diff=diffSummary(versions[versions.length-1],v);versions.push(v);
+  });
+  persistVersions();renderVersions();toast("Three demo versions loaded. Watch the score climb.");
+});
+
+/* ---------- A/B compare ---------- */
+function refreshCompare(){
+  const a=scoreFreeText($("#cmp-a").value),b=scoreFreeText($("#cmp-b").value);
+  $("#score-a").textContent=a.total;$("#bar-a").style.width=a.total+"%";$("#rules-a").innerHTML=rulesHtml(a);
+  $("#score-b").textContent=b.total;$("#bar-b").style.width=b.total+"%";$("#rules-b").innerHTML=rulesHtml(b);
+  $("#card-a").classList.toggle("winner",a.total>b.total);
+  $("#card-b").classList.toggle("winner",b.total>a.total);
+  const verdict=a.total===b.total
+    ?"Tie at "+a.total+" / 100. Break it by adding context or an example to one draft."
+    :("Prompt "+(a.total>b.total?"A":"B")+" wins by "+Math.abs(a.total-b.total)+" points ("+Math.max(a.total,b.total)+" vs "+Math.min(a.total,b.total)+"). The missed rules above show exactly why.");
+  $("#compare-verdict").innerHTML="<b>Verdict:</b> <span class='small' style='color:inherit'>"+esc(verdict)+"</span>";
+  return{a,b};
+}
+$("#cmp-a").addEventListener("input",refreshCompare);
+$("#cmp-b").addEventListener("input",refreshCompare);
+$("#copy-a").addEventListener("click",()=>copyText($("#cmp-a").value,"Prompt A"));
+$("#copy-b").addEventListener("click",()=>copyText($("#cmp-b").value,"Prompt B"));
+$("#swap-ab").addEventListener("click",()=>{
+  const tmp=$("#cmp-a").value;$("#cmp-a").value=$("#cmp-b").value;$("#cmp-b").value=tmp;
+  refreshCompare();toast("A and B swapped");
+});
+$("#use-winner").addEventListener("click",()=>{
+  const r=refreshCompare();
+  const winner=r.a.total>=r.b.total?$("#cmp-a").value:$("#cmp-b").value;
+  $("#b-task").value=winner;refreshBuilder();showPanel("builder");
+  toast("Winner placed in the Task field. Split it into role, context and constraints to score higher.");
+});
+
+/* ---------- settings ---------- */
+$("#settings-rules").innerHTML=RULES.map(r=>'<div class="rule"><span class="mark pass">'+r.pts+' pts</span><span>'+esc(r.label)+'<br><span class="tip">'+esc(r.tip)+'</span></span><span></span></div>').join("");
+const setTarget=$("#set-target");setTarget.value=String(target);
+setTarget.addEventListener("change",e=>{target=+e.target.value;try{localStorage.setItem("pl-target",String(target));}catch(err){}refreshBuilder();toast("Target score set to "+target);});
+$("#set-light").addEventListener("change",e=>document.body.classList.toggle("light",e.target.checked));
+$("#set-reduce").addEventListener("change",e=>document.body.classList.toggle("reduce",e.target.checked));
+if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.body.classList.add("reduce");$("#set-reduce").checked=true;}
+$("#export-all").addEventListener("click",()=>download("prompt-versions.json",JSON.stringify(versions,null,2),"application/json"));
+$("#wipe-all").addEventListener("click",()=>{
+  versions=[];persistVersions();renderVersions();
+  try{localStorage.removeItem("pl-target");}catch(e){}
+  toast("Saved versions and settings erased from this browser");
+});
+
+/* ---------- navigation and shortcuts ---------- */
+function showPanel(name){
+  $$("section.panel").forEach(s=>s.classList.toggle("active",s.id==="panel-"+name));
+  $$("#nav button").forEach(b=>{if(b.dataset.panel===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  window.scrollTo({top:0,behavior:document.body.classList.contains("reduce")?"auto":"smooth"});
+}
+$$("#nav button").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.panel)));
+$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.go)));
+document.addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea"||tag==="select"||e.metaKey||e.ctrlKey)return;
+  const panels=["builder","templates","versions","compare","settings"];
+  if(e.key>="1"&&e.key<="5")showPanel(panels[+e.key-1]);
+  else if(e.key.toLowerCase()==="s")saveVersion();
+  else if(e.key.toLowerCase()==="c")copyText(refreshBuilder().text,"Prompt");
+});
+
+renderCats();renderTemplates();renderVersions();refreshBuilder();refreshCompare();
+</script>
+</body></html>
