@@ -1,12 +1,359 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suryansh Thakur, Role Projects</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b0d12;color:#f4f1ea}main{max-width:1120px;margin:auto;padding:56px 20px}h1{font-family:Georgia,serif;font-size:clamp(42px,8vw,84px);line-height:.95;margin:12px 0}p{color:#b9b4aa;max-width:680px;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:36px}a{color:inherit;text-decoration:none;background:#151923;border:1px solid #2a3040;border-radius:20px;padding:24px;transition:.2s}a:hover{transform:translateY(-4px);border-color:#e33}.tag{color:#ff5a4e;font-size:12px;letter-spacing:.16em;text-transform:uppercase}h2{margin:10px 0 8px}a p{margin:0;font-size:14px}.note{margin-top:28px;font-size:13px}
-</style></head><body><main><div class="tag">Delhi to Tokyo, one red thread</div><h1>Projects built<br>for real roles.</h1><p>Seven working demos by Suryansh Thakur. Each one opens in the browser, works on a phone, and is honest about what is demo data and what is real logic.</p>
-<div class="grid">
-<a href="taskflow-fullstack/"><span class="tag">Full Stack</span><h2>TaskFlow</h2><p>CRUD, filters, stats and an API-ready data layer.</p></a>
-<a href="insight-dashboard-frontend/"><span class="tag">Frontend</span><h2>Insight Dashboard</h2><p>Canvas charts with live category and range filters.</p></a>
-<a href="design-system-uiux/"><span class="tag">UI / UX</span><h2>Design System Lab</h2><p>Tokens, components and accessibility controls.</p></a>
-<a href="prompt-lab-ai/"><span class="tag">AI</span><h2>Prompt Lab</h2><p>Build and score prompts with transparent rules.</p></a>
-<a href="habit-app-pwa/"><span class="tag">App</span><h2>Habit App</h2><p>Mobile-first habits, streaks and local saving.</p></a>
-<a href="neon-runner-game/"><span class="tag">Game</span><h2>Neon Runner</h2><p>Canvas game with keyboard and touch controls.</p></a>
-<a href="soc-triage-console/"><span class="tag">SOC</span><h2>SOC Triage Console</h2><p>Parse logs, rank severity and work an incident queue.</p></a>
-</div><p class="note">Demo data is labelled inside each project. No invented users, revenue or production claims.</p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suryansh Thakur - Seven Role Projects, Honest Working Demos</title>
+<meta name="description" content="Seven single-file working browser demos by Suryansh Thakur: Full Stack, Frontend, UI/UX, AI, App, Game and SOC. Demo data is labelled, logic is real, no invented claims.">
+<style>
+:root{
+  --bg:#0a0b0f; --panel:#12141b; --panel2:#171a23; --line:#262b38; --line2:#343c4f;
+  --text:#f4f1ea; --muted:#b3ac9e; --faint:#7e7869;
+  --red:#ff5a4e; --amber:#ffc53d; --green:#3ddc97; --blue:#4da3ff; --violet:#9d7bff; --pink:#ff7ab6; --teal:#2dd4bf;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15.5px;line-height:1.6;
+  background-image:radial-gradient(1000px 460px at 90% -8%,rgba(255,90,78,.14),transparent 60%),radial-gradient(800px 420px at -10% 18%,rgba(157,123,255,.10),transparent 55%);}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:rgba(10,11,15,.82);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:13px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--red),#b72e24)}
+.brand b{display:block;font-size:15px}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.top-links{margin-left:auto;display:flex;gap:18px;font-size:13.5px;font-weight:600}
+.top-links a{color:var(--muted);text-decoration:none}
+.top-links a:hover{color:var(--text)}
+.hero{padding:64px 0 10px;position:relative}
+.thread{height:2px;background:linear-gradient(90deg,var(--red),transparent 78%);border-radius:2px;margin-bottom:30px;position:relative}
+.thread::after{content:"";position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(44px,8vw,92px);line-height:.98;margin:14px 0 18px;letter-spacing:-.01em}
+h1 em{color:var(--red)}
+.lede{color:var(--muted);font-size:18px;max-width:680px;margin:0}
+.lede b{color:var(--text);font-weight:650}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:36px 0 8px}
+.fact{border-top:2px solid var(--line2);padding-top:14px}
+.fact .n{font-family:var(--serif);font-size:36px;line-height:1}
+.fact .l{color:var(--muted);font-size:13px;margin-top:6px}
+.controls{position:sticky;top:63px;z-index:20;background:rgba(10,11,15,.9);backdrop-filter:blur(12px);padding:18px 0 14px;margin-top:34px;border-bottom:1px solid var(--line)}
+.controls-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:13px 44px 13px 16px;color:var(--text);font:inherit;font-size:15px}
+.search input::placeholder{color:var(--faint)}
+.search kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 7px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{appearance:none;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;font-weight:650;min-height:40px;transition:.15s}
+.chip:hover{color:var(--text);border-color:var(--faint)}
+.chip[aria-pressed="true"]{background:var(--text);color:#101014;border-color:var(--text)}
+.result-line{color:var(--faint);font-size:13px;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:26px}
+.card{--a:var(--red);background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:transform .18s,border-color .18s}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--a),transparent 72%)}
+.card:hover{transform:translateY(-4px);border-color:var(--line2)}
+.card.featured{grid-column:1/-1;background:linear-gradient(120deg,#1a1420,#12141b 55%)}
+.card[hidden]{display:none}
+.card-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cat{font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--a)}
+.num{font-family:var(--mono);font-size:12px;color:var(--faint);margin-left:auto}
+.demo-tag{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);border:1px solid #5c4d1f;background:rgba(255,197,61,.1);padding:3px 9px;border-radius:999px}
+.card h2{font-family:var(--serif);font-weight:500;font-size:31px;line-height:1.1;margin:14px 0 10px}
+.card.featured h2{font-size:clamp(32px,4.6vw,46px)}
+.card p{color:var(--muted);margin:0;font-size:15px}
+.card.featured p{max-width:760px;font-size:16px}
+.highlights{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px}
+.card.featured .highlights{grid-template-columns:repeat(2,1fr);gap:9px 28px}
+.highlights li{padding-left:22px;position:relative;font-size:14px;color:#d8d2c4}
+.highlights li::before{content:"";position:absolute;left:2px;top:9px;width:8px;height:8px;border-radius:2px;background:var(--a)}
+.tech{display:flex;gap:7px;flex-wrap:wrap;margin-top:20px}
+.tech span{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:rgba(0,0,0,.25)}
+.card-foot{margin-top:auto;padding-top:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.open-btn{display:inline-flex;align-items:center;gap:9px;background:var(--a);color:#101014;font-weight:750;font-size:14.5px;text-decoration:none;border-radius:11px;padding:12px 20px;min-height:46px;transition:filter .15s,transform .15s}
+.open-btn:hover{filter:brightness(1.1)}
+.open-btn:active{transform:translateY(1px)}
+.honest-note{font-size:12.5px;color:var(--faint);flex:1;min-width:180px}
+.empty{display:none;border:1.5px dashed var(--line2);border-radius:20px;padding:44px 24px;text-align:center;color:var(--muted);margin-top:26px}
+.empty.show{display:block}
+.empty b{display:block;color:var(--text);font-family:var(--serif);font-size:24px;font-weight:500;margin-bottom:8px}
+.empty button{margin-top:16px;background:var(--text);color:#101014;border:0;border-radius:11px;padding:12px 20px;font:inherit;font-weight:750;cursor:pointer;min-height:46px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.how article{border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--panel)}
+.how h3{margin:0 0 10px;font-size:16px}
+.how p{color:var(--muted);font-size:14px;margin:0}
+.how code{font-family:var(--mono);font-size:12.5px;color:var(--amber);background:rgba(255,197,61,.08);padding:2px 6px;border-radius:5px}
+section.block{margin-top:64px}
+section.block > h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,4vw,40px);margin:0 0 12px}
+section.block > p{color:var(--muted);max-width:720px;margin:0}
+footer{margin-top:64px;border-top:1px solid var(--line);padding-top:24px;color:var(--faint);font-size:13.5px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr}
+  .card.featured .highlights{grid-template-columns:1fr}
+  .facts{grid-template-columns:repeat(2,1fr)}
+  .how{grid-template-columns:1fr}
+  .controls{top:61px}
+  .top-links{display:none}
+  .hero{padding-top:42px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="mark" aria-hidden="true">S</div>
+    <div class="brand"><b>Suryansh Thakur</b><span>Role projects, Delhi, India</span></div>
+    <nav class="top-links" aria-label="Page sections">
+      <a href="#projects">Projects</a><a href="#how">How to run</a><a href="#honesty">Honesty note</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <section class="hero">
+    <div class="thread" aria-hidden="true"></div>
+    <div class="eyebrow">Delhi to Tokyo, one red thread</div>
+    <h1>Seven projects.<br>Seven roles.<br><em>Zero invented claims.</em></h1>
+    <p class="lede">One working browser demo for each role family I am applying to: <b>Full Stack, Frontend, UI/UX, AI, App, Game and SOC.</b> Every project is a single HTML file with no build step. The logic is real and runs in your browser. The sample data is labelled as demo data, on screen, where it appears.</p>
+    <div class="facts" aria-label="Verifiable facts about this set">
+      <div class="fact"><div class="n">7</div><div class="l">Projects, one per role family</div></div>
+      <div class="fact"><div class="n">1</div><div class="l">HTML file per project, no build step</div></div>
+      <div class="fact"><div class="n">0</div><div class="l">External dependencies or CDNs</div></div>
+      <div class="fact"><div class="n">0</div><div class="l">Invented users, revenue or results</div></div>
+    </div>
+  </section>
+
+  <div class="controls" id="projects">
+    <div class="controls-row">
+      <div class="search">
+        <input type="search" id="search" placeholder="Search projects, features or tech. Try: MITRE, canvas, streak, tokens..." aria-label="Search projects">
+        <kbd>/</kbd>
+      </div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    <div class="result-line" id="resultLine" role="status" aria-live="polite"></div>
+  </div>
+
+  <main class="grid" id="grid">
+    <article class="card featured" style="--a:var(--red)" data-cat="SOC" data-search="soc security triage console logs severity mitre att&ck incident queue playbook siem analyst brute force ransomware phishing export report">
+      <div class="card-top"><span class="cat">SOC</span><span class="demo-tag">Synthetic demo data</span><span class="num">01 / 07</span></div>
+      <h2>SOC Triage Console</h2>
+      <p>The flagship of the set, and the closest to my cyber security degree. Paste real-shaped log lines or load a seeded synthetic sample set of 28 incidents. Fourteen visible rules classify severity, map each hit to a MITRE ATT&amp;CK tactic and technique, and explain in plain words why that severity was chosen. Then work the queue like an L1 analyst: search, filter, sort, assign, run the playbook checklist, read the timeline of related events, and export a report.</p>
+      <ul class="highlights">
+        <li>Log ingest with timestamp, source IP, host and user extraction</li>
+        <li>14 rule-based detections, every pattern shown on the page</li>
+        <li>MITRE ATT&amp;CK tactic and technique per incident</li>
+        <li>Queue search, severity and status filters, four sort orders</li>
+        <li>Detail panel with raw log, related-event timeline, analyst notes</li>
+        <li>Per-rule playbook checklist with live progress</li>
+        <li>Assign, investigate, close and reopen with full history</li>
+        <li>Severity donut, hourly bars, copy or download report, CSV export</li>
+      </ul>
+      <div class="tech"><span>Vanilla JS</span><span>Rule engine</span><span>MITRE ATT&amp;CK</span><span>SVG charts</span><span>localStorage</span><span>Keyboard shortcuts</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="soc-triage-console/">Open SOC Triage Console <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">Static demo. No live SIEM, no real company data. Sample IPs are documentation ranges.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--blue)" data-cat="Full Stack" data-search="full stack taskflow crud tasks api rest localstorage persistence search filter stats backend architecture">
+      <div class="card-top"><span class="cat">Full Stack</span><span class="demo-tag">Browser-only demo</span><span class="num">02 / 07</span></div>
+      <h2>TaskFlow</h2>
+      <p>A task manager built the way a full stack app is structured, inside one file. The UI renders from a single state object, and three service functions are the only code that touches storage, exactly where API calls would sit in production.</p>
+      <ul class="highlights">
+        <li>Create, complete and delete tasks, full CRUD</li>
+        <li>Search plus status and priority filters</li>
+        <li>Live stats: total, open, done, high priority</li>
+        <li>localStorage persistence and draft autosave, refresh loses nothing</li>
+      </ul>
+      <div class="tech"><span>Vanilla JS</span><span>State object</span><span>Service layer</span><span>localStorage</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="taskflow-fullstack/">Open TaskFlow <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">No deployed backend is claimed. The README maps each function to its REST endpoint.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--teal)" data-cat="Frontend" data-search="frontend insight dashboard charts canvas data visualisation kpi table filter trend bar chart no library">
+      <div class="card-top"><span class="cat">Frontend</span><span class="demo-tag">Sample demo data</span><span class="num">03 / 07</span></div>
+      <h2>Insight Dashboard</h2>
+      <p>A data dashboard with no chart library. Bars and the trend line are drawn by hand on canvas, and every KPI card and table row updates from the same filtered dataset, so the page can never disagree with itself.</p>
+      <ul class="highlights">
+        <li>Category filter and 6 or 12 month range switch</li>
+        <li>Bar chart and trend line hand-drawn on canvas</li>
+        <li>KPI cards and data table driven by one dataset</li>
+        <li>Responsive layout that holds up on a phone</li>
+      </ul>
+      <div class="tech"><span>Canvas 2D</span><span>Vanilla JS</span><span>CSS grid</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="insight-dashboard-frontend/">Open Insight Dashboard <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">Every number is sample data generated in the page and labelled as such.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--violet)" data-cat="UI/UX" data-search="ui ux design system tokens dark mode accessibility contrast reduced motion components sliders radius spacing typography">
+      <div class="card-top"><span class="cat">UI / UX</span><span class="demo-tag">Interactive demo</span><span class="num">04 / 07</span></div>
+      <h2>Design System Lab</h2>
+      <p>A small design system you can operate, not just look at. Colour, radius, spacing and type tokens are defined once as CSS variables, and every control on the page rewires those same tokens live.</p>
+      <ul class="highlights">
+        <li>Design tokens defined once, used everywhere</li>
+        <li>Dark mode, high contrast, reduced motion, text size controls</li>
+        <li>Radius and padding sliders update every card live</li>
+        <li>44px touch targets, visible focus rings, live-region feedback</li>
+      </ul>
+      <div class="tech"><span>CSS variables</span><span>Accessibility</span><span>Design tokens</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="design-system-uiux/">Open Design System Lab <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">Accessibility switches are real controls wired to the tokens, not screenshots.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--pink)" data-cat="AI" data-search="ai prompt lab builder evaluator score rules llm prompt engineering copy quality gate">
+      <div class="card-top"><span class="cat">AI</span><span class="demo-tag">No model runs here</span><span class="num">05 / 07</span></div>
+      <h2>Prompt Lab</h2>
+      <p>A prompt builder and evaluator that shows AI workflow thinking without pretending a model is running. Build a prompt from role, task, context, format and constraints, then see it scored rule by rule.</p>
+      <ul class="highlights">
+        <li>Structured prompt builder: role, task, context, format, constraints</li>
+        <li>Score out of 100 with a visible reason for every rule</li>
+        <li>One-tap copy for use in any AI tool</li>
+        <li>Transparent rules, so the score can be argued with</li>
+      </ul>
+      <div class="tech"><span>Vanilla JS</span><span>Rule scoring</span><span>Clipboard API</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="prompt-lab-ai/">Open Prompt Lab <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">Scoring is rule-based JavaScript. No AI model runs in the page and none is claimed.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--green)" data-cat="App" data-search="app habit tracker pwa mobile streak progress ring localstorage phone first touch">
+      <div class="card-top"><span class="cat">App</span><span class="demo-tag">PWA-style demo</span><span class="num">06 / 07</span></div>
+      <h2>Habit App</h2>
+      <p>A phone-first habit tracker with real streak logic. Add habits, tap the big circle to complete today, and watch the progress ring and per-habit streaks update. Data persists on the device across visits.</p>
+      <ul class="highlights">
+        <li>Add and remove habits, one-tap daily completion</li>
+        <li>Progress ring for the day, streak counter per habit</li>
+        <li>localStorage persistence across refresh and return visits</li>
+        <li>48px touch targets, single-column app layout</li>
+      </ul>
+      <div class="tech"><span>Mobile-first CSS</span><span>Vanilla JS</span><span>localStorage</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="habit-app-pwa/">Open Habit App <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">A production release adds a manifest and service worker. That gap is stated, not hidden.</span>
+      </div>
+    </article>
+
+    <article class="card" style="--a:var(--amber)" data-cat="Game" data-search="game neon runner canvas jump physics gravity collision score keyboard touch requestanimationframe">
+      <div class="card-top"><span class="cat">Game</span><span class="demo-tag">Playable demo</span><span class="num">07 / 07</span></div>
+      <h2>Neon Runner</h2>
+      <p>A complete canvas runner game with no engine and no image assets. Gravity, jump physics, obstacle spawning and collision detection are all plain JavaScript, and it plays with keyboard, tap or button.</p>
+      <ul class="highlights">
+        <li>Jump physics with gravity, Space, tap and button controls</li>
+        <li>Obstacle spawning, collision detection, game over state</li>
+        <li>Speed rises as score grows, pause and restart</li>
+        <li>Best score saved in localStorage</li>
+      </ul>
+      <div class="tech"><span>Canvas 2D</span><span>requestAnimationFrame</span><span>AABB collision</span></div>
+      <div class="card-foot">
+        <a class="open-btn" href="neon-runner-game/">Open Neon Runner <span aria-hidden="true">&#8594;</span></a>
+        <span class="honest-note">Fully playable in the browser. No assets were downloaded to make it.</span>
+      </div>
+    </article>
+  </main>
+
+  <div class="empty" id="emptyState">
+    <b>No project matches that search.</b>
+    Try a shorter word, or clear the search and category filter to see all seven again.
+    <br><button type="button" id="resetFilters">Show all seven projects</button>
+  </div>
+
+  <section class="block" id="how">
+    <h2>How to run any of these</h2>
+    <p>There is nothing to install. Each project folder holds one <code style="font-family:var(--mono);color:var(--amber)">index.html</code> and a README. Open the file in any modern browser, or serve the folder with any static host. Everything works offline after the page loads, and on a phone.</p>
+    <div class="how">
+      <article><h3>1. Open</h3><p>Click a project above, or open its folder and double-click <code>index.html</code>. No build step, no package install, no API key.</p></article>
+      <article><h3>2. Use it</h3><p>Every control on every page is wired. Paste logs, move sliders, tap habits, press Space. If a button exists, it does the thing it says.</p></article>
+      <article><h3>3. Read the README</h3><p>Each folder README states what works, what is demo data, and what production would add. The gaps are written down, not papered over.</p></article>
+    </div>
+  </section>
+
+  <section class="block" id="honesty">
+    <h2>The honesty note</h2>
+    <p>These are portfolio demos built to be inspected, including in an interview. Sample and synthetic data is labelled where it appears. No project claims users, revenue, a deployed backend, a live SIEM or a running AI model that is not there. Where a production version would add a server, a manifest or a model API, the README says so plainly. What is real is the logic: the parsers, rules, charts, streaks, physics and persistence all run in your browser, and the code is one readable file per project.</p>
+  </section>
+
+  <footer>
+    <span>Built by Suryansh Thakur, Delhi, India. Seven single-file demos, December 2026.</span>
+    <span>Demo data labelled. No invented claims.</span>
+  </footer>
+</div>
+<script>
+"use strict";
+var CATEGORIES = ["All", "Full Stack", "Frontend", "UI/UX", "AI", "App", "Game", "SOC"];
+var activeCat = "All";
+var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+var chipsBox = document.getElementById("chips");
+var searchInput = document.getElementById("search");
+var resultLine = document.getElementById("resultLine");
+var emptyState = document.getElementById("emptyState");
+
+CATEGORIES.forEach(function(cat){
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.textContent = cat === "All" ? "All seven" : cat;
+  b.setAttribute("aria-pressed", cat === activeCat ? "true" : "false");
+  b.addEventListener("click", function(){
+    activeCat = cat;
+    Array.prototype.forEach.call(chipsBox.children, function(ch){
+      ch.setAttribute("aria-pressed", ch === b ? "true" : "false");
+    });
+    applyFilter();
+  });
+  chipsBox.appendChild(b);
+});
+
+function applyFilter(){
+  var q = searchInput.value.trim().toLowerCase();
+  var shown = 0;
+  cards.forEach(function(card){
+    var catOk = activeCat === "All" || card.getAttribute("data-cat") === activeCat;
+    var hay = (card.getAttribute("data-cat") + " " + card.getAttribute("data-search") + " " + card.textContent).toLowerCase();
+    var qOk = !q || q.split(/\s+/).every(function(word){ return hay.indexOf(word) !== -1; });
+    var show = catOk && qOk;
+    card.hidden = !show;
+    if (show) shown++;
+  });
+  emptyState.classList.toggle("show", shown === 0);
+  resultLine.textContent = shown === cards.length
+    ? "Showing all " + cards.length + " projects."
+    : "Showing " + shown + " of " + cards.length + " projects" + (activeCat !== "All" ? " in " + activeCat : "") + (q ? " matching \"" + searchInput.value.trim() + "\"" : "") + ".";
+}
+
+searchInput.addEventListener("input", applyFilter);
+document.getElementById("resetFilters").addEventListener("click", function(){
+  searchInput.value = "";
+  activeCat = "All";
+  Array.prototype.forEach.call(chipsBox.children, function(ch, idx){
+    ch.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
+  });
+  applyFilter();
+  searchInput.focus();
+});
+document.addEventListener("keydown", function(e){
+  var tag = (e.target.tagName || "").toLowerCase();
+  if (e.key === "/" && tag !== "input" && tag !== "textarea"){
+    e.preventDefault();
+    searchInput.focus();
+  }
+  if (e.key === "Escape" && e.target === searchInput){
+    searchInput.value = "";
+    applyFilter();
+    searchInput.blur();
+  }
+});
+applyFilter();
+</script>
+</body>
+</html>
