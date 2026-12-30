@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskFlow - Full Stack Demo</title>
+<meta name="description" content="TaskFlow flagship demo: projects, board, list and calendar views, team workload, comments and activity, stored honestly in your browser.">
+<style>
+:root{
+  --bg:#f4efe4; --paper:#fffdf7; --ink:#191a1f; --muted:#6f6a5e; --line:#e2d9c6;
+  --red:#c92a1d; --red-soft:#fbe7e3; --green:#177a4c; --green-soft:#e2f2e7;
+  --amber:#a35b00; --amber-soft:#fdf0d8; --blue:#2456c8; --blue-soft:#e3eafe;
+  --violet:#6c3ec9; --violet-soft:#eee6fd; --radius:16px; --pad:18px;
+  --shadow:0 10px 30px rgba(25,26,31,.08);
+}
+body.compact{--pad:11px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+/* Sidebar */
+aside{background:var(--ink);color:#f4efe4;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.logo{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:var(--red);display:grid;place-items:center;font-family:Georgia,serif;font-size:21px;font-weight:700;color:#fff;flex:none}
+.logo b{font-family:Georgia,serif;font-size:21px;letter-spacing:.2px;display:block;line-height:1}
+.logo span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b9b2a0}
+.demo-badge{margin:0 6px 14px;background:#26272e;border:1px solid #3a3b44;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.55;color:#cfc9b8}
+.demo-badge b{color:#ffb3a8;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.nav-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8f897a;padding:12px 10px 5px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#e9e3d2;padding:11px 10px;border-radius:11px;font-size:15px;min-height:44px}
+.nav-btn:hover{background:#26272e}
+.nav-btn.on{background:#f4efe4;color:var(--ink);font-weight:700}
+.nav-btn .count{margin-left:auto;font-size:12px;background:#33343d;color:#e9e3d2;border-radius:99px;padding:2px 8px}
+.nav-btn.on .count{background:var(--red-soft);color:var(--red)}
+.side-foot{margin-top:auto;padding:12px 6px 2px;font-size:12px;color:#8f897a;line-height:1.7}
+kbd{background:#33343d;border:1px solid #4a4b56;border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:11px;color:#f4efe4;font-family:inherit}
+/* Main */
+main{padding:26px 28px 60px;max-width:1380px;width:100%;margin:0 auto;min-width:0}
+.topbar{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.topbar h1{font-family:Georgia,serif;font-size:clamp(32px,4.6vw,50px);margin:0;line-height:1.05;font-weight:600}
+.topbar p{margin:7px 0 0;color:var(--muted);max-width:640px;line-height:1.55;font-size:15px}
+.top-actions{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:11px 16px;min-height:44px;font-weight:600}
+.btn:hover{border-color:#c9bda0}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:#a81f13}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.small{padding:7px 11px;min-height:36px;font-size:13px;border-radius:9px}
+.btn.danger{color:var(--red);border-color:#efc4bd}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:24px 0 6px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
+.stat b{font-size:30px;display:block;line-height:1;font-family:Georgia,serif;font-weight:600}
+.stat span{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:block;margin-top:7px}
+.stat.warn b{color:var(--red)}
+.progress-wrap{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);margin:12px 0}
+.progress-wrap .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:9px}
+.bar{height:10px;background:#ece4d2;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#e86a4e);border-radius:99px;transition:width .45s ease}
+/* Toolbar */
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin:16px 0}
+.toolbar .search{flex:1 1 220px;position:relative}
+.toolbar input[type=search]{width:100%;padding:12px 14px 12px 40px;border:1px solid var(--line);border-radius:11px;background:#fff;min-height:44px}
+.toolbar .search::before{content:"";position:absolute;left:15px;top:50%;width:13px;height:13px;border:2px solid var(--muted);border-radius:50%;transform:translateY(-60%)}
+.toolbar .search::after{content:"";position:absolute;left:27px;top:58%;width:8px;height:2px;background:var(--muted);transform:rotate(45deg)}
+select,input[type=text],input[type=date],textarea{padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);min-height:44px}
+.toolbar select{max-width:100%}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:8px 14px;min-height:38px;font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.result-note{color:var(--muted);font-size:13px;margin-left:auto}
+/* Board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:14px;align-items:start}
+.col{background:#ece4d2;border:1px solid var(--line);border-radius:var(--radius);padding:12px;min-height:180px}
+.col.dragover{outline:2px dashed var(--red);outline-offset:-6px}
+.col-head{display:flex;align-items:center;gap:8px;padding:4px 4px 12px;font-weight:700}
+.col-head .dot{width:10px;height:10px;border-radius:50%}
+.col-head .n{margin-left:auto;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(25,26,31,.05);cursor:pointer;text-align:left;width:100%}
+.card:hover{border-color:#c9bda0;transform:translateY(-1px)}
+.card h3{margin:8px 0 6px;font-size:16px;line-height:1.35}
+.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:11px;font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
+.pill.High{background:var(--red-soft);color:var(--red)}
+.pill.Medium{background:var(--amber-soft);color:var(--amber)}
+.pill.Low{background:var(--green-soft);color:var(--green)}
+.proj-tag{font-size:12px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.proj-tag i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.avatar{width:27px;height:27px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:#fff;flex:none}
+.due.overdue{color:var(--red);font-weight:700}
+.due.today{color:var(--amber);font-weight:700}
+.tag{border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:11px}
+/* List */
+.list-wrap{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.task-row{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.task-row:last-child{border-bottom:0}
+.task-row h3{margin:0 0 4px;font-size:16px;cursor:pointer}
+.task-row h3:hover{text-decoration:underline}
+.task-row .sub{font-size:13px;color:var(--muted);display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.done-title{text-decoration:line-through;opacity:.55}
+.check{width:24px;height:24px;accent-color:var(--green);cursor:pointer}
+/* Calendar */
+.cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cal-head h2{font-family:Georgia,serif;font-size:28px;margin:0;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal .dow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px}
+.day{background:var(--paper);border:1px solid var(--line);border-radius:13px;min-height:104px;padding:9px;min-width:0}
+.day.out{opacity:.42}
+.day.is-today{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.day b{font-size:14px}
+.day .today-tag{font-size:10px;color:var(--red);font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-left:5px}
+.cal-task{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:7px;padding:5px 7px;margin-top:6px;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-task.done{opacity:.5;text-decoration:line-through}
+.cal-more{font-size:11px;color:var(--muted);margin-top:5px}
+/* Panels, projects, team */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
+.panel h2,.panel h3{margin:0 0 8px}
+.panel h2{font-family:Georgia,serif;font-weight:600;font-size:24px}
+.small{color:var(--muted);font-size:13px;line-height:1.65}
+.panel .bar{margin:12px 0 8px}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.member{display:flex;gap:13px;align-items:flex-start}
+.member .avatar{width:46px;height:46px;font-size:16px}
+form.stack{display:grid;gap:11px}
+label.field{display:grid;gap:6px;font-size:13px;font-weight:700}
+label.field span{color:var(--muted);font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:4px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.switch-row:last-child{border-bottom:0}
+.switch-row input{width:24px;height:24px;accent-color:var(--red)}
+/* Activity */
+.activity{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:6px 18px}
+.act{display:flex;gap:13px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.act:last-child{border-bottom:0}
+.act .when{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;padding-top:4px}
+.act p{margin:2px 0 0;color:var(--muted);font-size:13px}
+/* Empty */
+.empty{background:var(--paper);border:1.5px dashed #cfc2a4;border-radius:var(--radius);padding:44px 22px;text-align:center}
+.empty .glyph{font-family:Georgia,serif;font-size:44px;color:#cfc2a4;line-height:1}
+.empty h3{font-family:Georgia,serif;font-size:24px;margin:12px 0 6px;font-weight:600}
+.empty p{color:var(--muted);margin:0 auto 18px;max-width:420px;line-height:1.6}
+.col .empty{padding:26px 14px}
+.col .empty h3{font-size:18px}
+/* Drawer and modal */
+.overlay{position:fixed;inset:0;background:rgba(25,26,31,.55);z-index:40;display:none}
+.overlay.open{display:block}
+.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(520px,100vw);background:var(--paper);z-index:50;transform:translateX(105%);transition:transform .28s ease;overflow:auto;padding:24px;box-shadow:-18px 0 50px rgba(0,0,0,.25)}
+.drawer.open{transform:none}
+.drawer h2{font-family:Georgia,serif;font-size:28px;margin:8px 40px 4px 0;font-weight:600;line-height:1.2}
+.close-x{position:absolute;top:16px;right:16px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px}
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px}
+.modal.open{display:grid}
+.modal-card{background:var(--paper);border-radius:20px;width:min(620px,100%);max-height:92dvh;overflow:auto;padding:26px;position:relative;box-shadow:var(--shadow)}
+.modal-card h2{font-family:Georgia,serif;font-size:30px;margin:0 40px 4px 0;font-weight:600}
+.comment{display:flex;gap:11px;padding:13px 0;border-bottom:1px solid var(--line)}
+.comment p{margin:3px 0 0;line-height:1.55;font-size:14px}
+.comment .when{color:var(--muted);font-size:12px}
+.section-title{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px;font-weight:800}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;border-radius:99px;padding:13px 22px;z-index:80;transition:transform .3s ease;box-shadow:var(--shadow);max-width:92vw;text-align:center;font-size:14px}
+.toast.show{transform:translate(-50%,0)}
+code{background:#ece4d2;padding:2px 7px;border-radius:6px;font-size:13px}
+.api-table{width:100%;border-collapse:collapse;font-size:14px}
+.api-table td,.api-table th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.hidden{display:none!important}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}.board{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;padding:16px 14px 10px}
+  .demo-badge{display:none}
+  .nav-label{display:none}
+  .side-foot{display:none}
+  nav{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+  .nav-btn{width:auto;white-space:nowrap;padding:10px 14px}
+  .nav-btn .count{display:none}
+  main{padding:20px 14px 50px}
+  .top-actions{margin-left:0}
+  .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+  .col{flex:0 0 84vw;scroll-snap-align:start}
+  .cal{gap:5px}
+  .day{min-height:76px;padding:6px;border-radius:10px}
+  .cal-task{font-size:10px;padding:4px 5px}
+  .two{grid-template-columns:1fr}
+}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}.task-row{grid-template-columns:30px 1fr}.task-row .row-actions{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo"><div class="logo-mark">T</div><div><b>TaskFlow</b><span>Work, organised</span></div></div>
+    <div class="demo-badge"><b>Demo data</b><br>Seeded sample projects and people. Everything you change is saved only in this browser.</div>
+    <div class="nav-label">Views</div>
+    <nav id="nav" aria-label="TaskFlow views"></nav>
+    <div class="side-foot">
+      Shortcuts<br>
+      <kbd>N</kbd> new task &nbsp; <kbd>/</kbd> search<br>
+      <kbd>B</kbd> board &nbsp; <kbd>L</kbd> list &nbsp; <kbd>C</kbd> calendar<br>
+      <kbd>Esc</kbd> close panel
+    </div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="viewTitle">Board</h1>
+        <p id="viewSub">Drag cards between columns, or tap a card to open it. Demo workspace, saved in your browser.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="copyBtn" type="button">Copy summary</button>
+        <button class="btn" id="exportBtn" type="button">Export JSON</button>
+        <button class="btn primary" id="newBtn" type="button">+ New task</button>
+      </div>
+    </div>
+
+    <section class="stats" id="stats" aria-label="Workspace stats"></section>
+    <div class="progress-wrap">
+      <div class="row"><span><b id="progLabel">Overall completion</b> <span class="small" id="progNote"></span></span><b id="progPct">0%</b></div>
+      <div class="bar"><i id="progBar" style="width:0%"></i></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="search"><input type="search" id="q" placeholder="Search title, description or tag. Press / to jump here" aria-label="Search tasks"></div>
+      <select id="fProject" aria-label="Filter by project"></select>
+      <select id="fStatus" aria-label="Filter by status">
+        <option value="all">All status</option><option value="todo">To do</option><option value="inprogress">In progress</option><option value="review">In review</option><option value="done">Done</option>
+      </select>
+      <select id="fPriority" aria-label="Filter by priority">
+        <option value="all">All priority</option><option>High</option><option>Medium</option><option>Low</option>
+      </select>
+      <select id="fAssignee" aria-label="Filter by person"></select>
+      <select id="sortBy" aria-label="Sort tasks">
+        <option value="due">Sort: due date</option><option value="priority">Sort: priority</option><option value="newest">Sort: newest</option><option value="title">Sort: title A to Z</option>
+      </select>
+      <button class="btn" id="clearFilters" type="button">Clear</button>
+    </div>
+    <div class="chip-row" id="quickChips"></div>
+
+    <section id="view"></section>
+
+    <div class="panel" style="margin-top:22px">
+      <h2>How this demo is built, honestly</h2>
+      <p class="small">There is no deployed backend behind this page and no account. State lives in one object and persists to <code>localStorage</code> on this device. The service functions in the script (<code>createTask</code>, <code>updateTask</code>, <code>deleteTask</code>, <code>addComment</code>) are the only code that mutates state, and each one maps to a REST endpoint documented in the README. Point those functions at a real Node or Python API and the interface stays the same.</p>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="drawer" id="drawer" aria-label="Task details" aria-hidden="true"></aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="New task">
+  <div class="modal-card">
+    <button class="close-x" id="modalClose" type="button" aria-label="Close">x</button>
+    <h2>New task</h2>
+    <p class="small" id="draftNote">Draft autosaves as you type, so closing this by accident loses nothing.</p>
+    <form class="stack" id="taskForm" style="margin-top:16px">
+      <label class="field">Title <input type="text" id="nTitle" placeholder="For example: Ship the portfolio update" required maxlength="120"></label>
+      <label class="field">Description <textarea id="nDesc" placeholder="What does done look like?"></textarea></label>
+      <div class="two">
+        <label class="field">Project <select id="nProject"></select></label>
+        <label class="field">Assign to <select id="nAssignee"></select></label>
+      </div>
+      <div class="two">
+        <label class="field">Priority <select id="nPriority"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
+        <label class="field">Status <select id="nStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="review">In review</option><option value="done">Done</option></select></label>
+      </div>
+      <div class="two">
+        <label class="field">Due date <input type="date" id="nDue"></label>
+        <label class="field">Tags <span>comma separated</span><input type="text" id="nTags" placeholder="design, launch"></label>
+      </div>
+      <button class="btn primary" type="submit">Add task</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* TaskFlow flagship demo.
+   Honest scope: static page, demo seed data, localStorage persistence.
+   Service functions below mirror a REST API shape (see README). No backend is deployed. */
+const KEY = "taskflow-flagship-v2";
+const DRAFT_KEY = "taskflow-flagship-draft";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const DAY = 86400000;
+function isoOffset(days){ const d = new Date(Date.now() + days * DAY); return d.toISOString().slice(0, 10); }
+function fmtDate(iso){
+  if(!iso) return "No due date";
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("en-IN", {day:"numeric", month:"short"});
+}
+function dueInfo(iso){
+  if(!iso) return {label:"No due date", cls:""};
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(iso + "T00:00:00");
+  const diff = Math.round((d - today) / DAY);
+  if(diff < 0) return {label:"Overdue by " + Math.abs(diff) + (Math.abs(diff) === 1 ? " day" : " days"), cls:"overdue"};
+  if(diff === 0) return {label:"Due today", cls:"today"};
+  if(diff === 1) return {label:"Due tomorrow", cls:"today"};
+  return {label:"Due " + fmtDate(iso), cls:""};
+}
+function timeAgo(ts){
+  const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+  if(s < 60) return "just now";
+  const m = Math.floor(s / 60); if(m < 60) return m + " min ago";
+  const h = Math.floor(m / 60); if(h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+  const d = Math.floor(h / 24); return d + (d === 1 ? " day ago" : " days ago");
+}
+
+const STATUS = [
+  {id:"todo", label:"To do", color:"#a35b00"},
+  {id:"inprogress", label:"In progress", color:"#2456c8"},
+  {id:"review", label:"In review", color:"#6c3ec9"},
+  {id:"done", label:"Done", color:"#177a4c"}
+];
+const statusLabel = id => (STATUS.find(s => s.id === id) || {}).label || id;
+const PRIO_RANK = {High:0, Medium:1, Low:2};
+
+function seed(){
+  const team = [
+    {id:"m1", name:"Aarav Mehta", role:"Product lead (demo)", color:"#c92a1d"},
+    {id:"m2", name:"Priya Nair", role:"Designer (demo)", color:"#6c3ec9"},
+    {id:"m3", name:"Kabir Singh", role:"Frontend dev (demo)", color:"#2456c8"},
+    {id:"m4", name:"Meera Joshi", role:"Content writer (demo)", color:"#177a4c"},
+    {id:"m5", name:"Rohan Verma", role:"QA and support (demo)", color:"#a35b00"}
+  ];
+  const projects = [
+    {id:"p1", name:"Website relaunch", desc:"New marketing site, demo project.", color:"#c92a1d"},
+    {id:"p2", name:"Mobile app v2", desc:"Onboarding and offline mode, demo project.", color:"#2456c8"},
+    {id:"p3", name:"Client onboarding", desc:"Templates and checklists, demo project.", color:"#177a4c"},
+    {id:"p4", name:"Internal ops", desc:"The boring stuff that keeps the lights on.", color:"#a35b00"}
+  ];
+  const T = (title, desc, projectId, assignee, status, priority, dueOff, tags, comments) => ({
+    id: uid() + Math.random().toString(36).slice(2,5), title, desc, projectId, assignee, status, priority,
+    due: isoOffset(dueOff), tags: tags || [], comments: comments || [], created: Date.now() - Math.floor(Math.random()*6+1)*DAY
+  });
+  const C = (author, text, daysAgo) => ({id: uid(), author, text, ts: Date.now() - daysAgo * DAY});
+  const tasks = [
+    T("Approve homepage hero copy", "Final pass on the headline and sub line. Keep it plain, no jargon.", "p1", "m1", "review", "High", 0, ["copy","launch"], [C("m4","Two options are in the doc. Option B reads better on a phone.",1), C("m1","Agreed, going with B unless design objects.",0)]),
+    T("Compress hero images for mobile", "Hero is 2.4 MB. Target under 300 KB without visible quality loss.", "p1", "m3", "inprogress", "High", 1, ["performance"], [C("m3","WebP versions ready, testing on a slow connection next.",0)]),
+    T("Fix nav overflow on small phones", "Menu clips at 360px width. Test at 320, 360 and 412.", "p1", "m3", "todo", "High", -1, ["bug","mobile"], []),
+    T("Write pricing page FAQ", "Answer the six questions sales keeps getting, in plain words.", "p1", "m4", "todo", "Medium", 4, ["copy"], []),
+    T("Publish launch blog post", "Draft is ready. Needs one screenshot pass and internal links.", "p1", "m4", "done", "Medium", -3, ["copy","launch"], [C("m4","Published and shared with the team channel.",3)]),
+    T("Offline draft autosave", "If the app is killed mid form, the draft must come back exactly as left.", "p2", "m3", "inprogress", "High", 2, ["feature","resilience"], [C("m1","This is the whole point of v2. No data loss, ever.",2)]),
+    T("Onboarding screens, second pass", "Three screens max. Skip button always visible.", "p2", "m2", "review", "Medium", 3, ["design"], []),
+    T("Push notification copy review", "Short, human, no spam tone. Max two per week.", "p2", "m4", "todo", "Low", 7, ["copy"], []),
+    T("Crash on Android 12 startup", "Repro on the old test phone. Stack trace attached in the bug doc.", "p2", "m3", "todo", "High", 0, ["bug"], [C("m5","Reproduced twice. Happens only on cold start.",0)]),
+    T("Welcome email template", "One email, one clear next step, reply goes to a human.", "p3", "m4", "inprogress", "Medium", 5, ["template"], []),
+    T("Onboarding checklist v3", "Cut from 22 steps to 12. Merge the duplicate document asks.", "p3", "m1", "done", "Medium", -2, ["process"], []),
+    T("Demo call script for new clients", "Fifteen minutes, show the product, end with one question.", "p3", "m1", "todo", "Medium", 6, ["sales"], []),
+    T("Renew domain and SSL check", "Confirm auto renew is on and the card on file is valid.", "p4", "m5", "todo", "High", 8, ["admin"], []),
+    T("Backup restore drill", "Restore last week backup to staging and time it. Write down the steps.", "p4", "m5", "done", "High", -5, ["admin","resilience"], [C("m5","Restore took 11 minutes. Runbook updated.",5)]),
+    T("Tidy shared drive folders", "Archive anything older than a year that nobody opened.", "p4", "m2", "todo", "Low", 10, ["admin"], [])
+  ];
+  const activity = [
+    {id: uid(), ts: Date.now() - 2*3600000, actor:"m3", text:"moved Compress hero images for mobile to In progress"},
+    {id: uid(), ts: Date.now() - 5*3600000, actor:"m4", text:"commented on Approve homepage hero copy"},
+    {id: uid(), ts: Date.now() - DAY, actor:"m1", text:"created Demo call script for new clients"},
+    {id: uid(), ts: Date.now() - 2*DAY, actor:"m1", text:"completed Onboarding checklist v3"},
+    {id: uid(), ts: Date.now() - 3*DAY, actor:"m4", text:"completed Publish launch blog post"}
+  ];
+  return {projects, team, tasks, activity, settings:{density:"comfortable", showDone:true, defaultView:"board"}};
+}
+
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY) || "null") || seed(); }
+catch(e){ state = seed(); }
+if(!state.settings) state.settings = {density:"comfortable", showDone:true, defaultView:"board"};
+let view = state.settings.defaultView || "board";
+let quick = "all";
+let calCursor = new Date(); calCursor.setDate(1);
+let openTaskId = null;
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function logActivity(text, actor){
+  state.activity.unshift({id: uid(), ts: Date.now(), actor: actor || "m1", text});
+  state.activity = state.activity.slice(0, 120);
+}
+const projectOf = t => state.projects.find(p => p.id === t.projectId) || {name:"No project", color:"#999"};
+const memberOf = id => state.team.find(m => m.id === id) || {name:"Unassigned", role:"", color:"#8a8578"};
+const initials = name => name.split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
+
+/* Service layer. In production each function becomes one fetch call:
+   createTask -> POST /tasks, updateTask -> PATCH /tasks/:id,
+   deleteTask -> DELETE /tasks/:id, addComment -> POST /tasks/:id/comments */
+function createTask(data){
+  const t = Object.assign({id: uid(), comments: [], created: Date.now()}, data);
+  state.tasks.unshift(t);
+  logActivity("created " + t.title);
+  save(); render();
+  return t;
+}
+function updateTask(id, patch, quiet){
+  const t = state.tasks.find(x => x.id === id);
+  if(!t) return;
+  const oldStatus = t.status;
+  Object.assign(t, patch);
+  if(patch.status && patch.status !== oldStatus) logActivity((patch.status === "done" ? "completed " : "moved ") + t.title + (patch.status === "done" ? "" : " to " + statusLabel(patch.status)));
+  else if(!quiet) logActivity("updated " + t.title);
+  save(); render();
+  if(openTaskId === id) renderDrawer();
+}
+function deleteTask(id){
+  const t = state.tasks.find(x => x.id === id);
+  state.tasks = state.tasks.filter(x => x.id !== id);
+  if(t) logActivity("deleted " + t.title);
+  save(); closeDrawer(); render(); toast("Task deleted.");
+}
+function duplicateTask(id){
+  const t = state.tasks.find(x => x.id === id);
+  if(!t) return;
+  const copy = JSON.parse(JSON.stringify(t));
+  copy.id = uid(); copy.title = t.title + " (copy)"; copy.status = "todo"; copy.created = Date.now();
+  state.tasks.unshift(copy);
+  logActivity("duplicated " + t.title);
+  save(); render(); toast("Task duplicated as To do.");
+}
+function addComment(taskId, text){
+  const t = state.tasks.find(x => x.id === taskId);
+  if(!t || !text.trim()) return;
+  t.comments.push({id: uid(), author: "m1", text: text.trim(), ts: Date.now()});
+  logActivity("commented on " + t.title);
+  save(); renderDrawer(); render();
+}
+
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* Filtering, search, sort */
+function visibleTasks(){
+  const q = $("q").value.trim().toLowerCase();
+  const fp = $("fProject").value, fs = $("fStatus").value, fpr = $("fPriority").value, fa = $("fAssignee").value;
+  const today = isoOffset(0), weekEnd = isoOffset(7);
+  let rows = state.tasks.filter(t => {
+    if(!state.settings.showDone && t.status === "done" && fs !== "done") return false;
+    if(fp !== "all" && t.projectId !== fp) return false;
+    if(fs !== "all" && t.status !== fs) return false;
+    if(fpr !== "all" && t.priority !== fpr) return false;
+    if(fa !== "all" && t.assignee !== fa) return false;
+    if(quick === "mine" && t.assignee !== "m1") return false;
+    if(quick === "overdue" && !(t.due && t.due < today && t.status !== "done")) return false;
+    if(quick === "today" && t.due !== today) return false;
+    if(quick === "week" && !(t.due && t.due >= today && t.due <= weekEnd)) return false;
+    if(quick === "high" && t.priority !== "High") return false;
+    if(q){
+      const hay = (t.title + " " + t.desc + " " + (t.tags || []).join(" ") + " " + projectOf(t).name + " " + memberOf(t.assignee).name).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const sort = $("sortBy").value;
+  rows.sort((a, b) => {
+    if(sort === "priority") return PRIO_RANK[a.priority] - PRIO_RANK[b.priority] || String(a.due).localeCompare(String(b.due));
+    if(sort === "newest") return b.created - a.created;
+    if(sort === "title") return a.title.localeCompare(b.title);
+    return String(a.due || "9999").localeCompare(String(b.due || "9999")) || PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+  });
+  return rows;
+}
+function filtersActive(){
+  return $("q").value.trim() || $("fProject").value !== "all" || $("fStatus").value !== "all" ||
+    $("fPriority").value !== "all" || $("fAssignee").value !== "all" || quick !== "all";
+}
+function emptyState(title, body, actionLabel){
+  return '<div class="empty"><div class="glyph">o</div><h3>' + esc(title) + '</h3><p>' + esc(body) + '</p>' +
+    (actionLabel ? '<button class="btn primary" type="button" data-action="new">' + esc(actionLabel) + '</button>' : '') + '</div>';
+}
+
+/* Views */
+const VIEWS = [
+  {id:"board", label:"Board", icon:"▦", title:"Board", sub:"Drag cards between columns, or tap a card to open it. Demo workspace, saved in your browser."},
+  {id:"list", label:"List", icon:"☰", title:"List", sub:"Every task in one scannable list. Tick the box to complete, tap the title for details."},
+  {id:"calendar", label:"Calendar", icon:"▤", title:"Calendar", sub:"Tasks placed on their due dates. Tap any task to open it."},
+  {id:"projects", label:"Projects", icon:"◆", title:"Projects", sub:"Progress per project, computed live from its tasks. Add your own below."},
+  {id:"team", label:"Team", icon:"●", title:"Team", sub:"Demo team members and their current workload, computed from open tasks."},
+  {id:"activity", label:"Activity", icon:"↻", title:"Activity log", sub:"Every create, move, comment and delete in this demo is recorded here."},
+  {id:"settings", label:"Settings", icon:"⚙", title:"Settings", sub:"Display preferences, data export and import, and demo reset."}
+];
+
+function taskCard(t){
+  const p = projectOf(t), m = memberOf(t.assignee), d = dueInfo(t.due);
+  return '<article class="card" draggable="true" data-drag="' + t.id + '" data-open="' + t.id + '" tabindex="0" role="button" aria-label="Open task ' + esc(t.title) + '">' +
+    '<span class="proj-tag"><i style="background:' + esc(p.color) + '"></i>' + esc(p.name) + '</span>' +
+    '<h3 class="' + (t.status === "done" ? "done-title" : "") + '">' + esc(t.title) + '</h3>' +
+    (t.desc ? '<p>' + esc(t.desc) + '</p>' : '') +
+    '<div class="card-meta"><span class="pill ' + t.priority + '">' + t.priority + '</span>' +
+    '<span class="due ' + (t.status === "done" ? "" : d.cls) + '">' + esc(t.status === "done" ? "Done" : d.label) + '</span>' +
+    (t.comments.length ? '<span>' + t.comments.length + (t.comments.length === 1 ? " comment" : " comments") + '</span>' : '') +
+    (t.tags || []).map(tag => '<span class="tag">' + esc(tag) + '</span>').join("") +
+    '<span style="margin-left:auto" class="avatar" title="' + esc(m.name) + '" style="background:' + esc(m.color) + '">' + initials(m.name) + '</span></div></article>';
+}
+
+function renderBoard(rows){
+  if(!rows.length) return emptyState("No tasks match", filtersActive() ? "Try clearing the search or filters. Nothing is deleted, it is only hidden by the current view." : "This workspace is empty. Add the first task and it will appear here.", "Add a task");
+  return '<div class="board">' + STATUS.map(s => {
+    const col = rows.filter(t => t.status === s.id);
+    return '<section class="col" data-col="' + s.id + '"><div class="col-head"><span class="dot" style="background:' + s.color + '"></span>' + s.label + '<span class="n">' + col.length + '</span></div>' +
+      (col.length ? col.map(taskCard).join("") : '<div class="empty"><h3>Nothing here</h3><p>Drag a card into this column, or add a task.</p></div>') +
+      '</section>';
+  }).join("") + '</div><p class="small" style="margin-top:12px">Tip: on a phone, swipe sideways between columns. Dragging works with a mouse; on touch, open a card and change its status.</p>';
+}
+
+function renderList(rows){
+  if(!rows.length) return emptyState("No tasks match", filtersActive() ? "Try clearing the search or filters to see everything again." : "No tasks yet. Add the first one.", "Add a task");
+  return '<div class="list-wrap">' + rows.map(t => {
+    const p = projectOf(t), m = memberOf(t.assignee), d = dueInfo(t.due);
+    return '<div class="task-row">' +
+      '<input class="check" type="checkbox" data-toggle="' + t.id + '" ' + (t.status === "done" ? "checked" : "") + ' aria-label="Mark ' + esc(t.title) + ' done">' +
+      '<div><h3 class="' + (t.status === "done" ? "done-title" : "") + '" data-open="' + t.id + '">' + esc(t.title) + '</h3>' +
+      '<div class="sub"><span class="proj-tag"><i style="background:' + esc(p.color) + '"></i>' + esc(p.name) + '</span>' +
+      '<span>' + statusLabel(t.status) + '</span><span class="pill ' + t.priority + '">' + t.priority + '</span>' +
+      '<span class="due ' + (t.status === "done" ? "" : d.cls) + '">' + esc(t.status === "done" ? "Done" : d.label) + '</span>' +
+      '<span>' + esc(m.name) + '</span>' + (t.comments.length ? '<span>' + t.comments.length + ' comments</span>' : '') + '</div></div>' +
+      '<div class="row-actions" style="display:flex;gap:7px"><button class="btn small" type="button" data-open="' + t.id + '">Open</button>' +
+      '<button class="btn small danger" type="button" data-delete="' + t.id + '">Delete</button></div></div>';
+  }).join("") + '</div>';
+}
+
+function renderCalendar(rows){
+  const y = calCursor.getFullYear(), mo = calCursor.getMonth();
+  const first = new Date(y, mo, 1);
+  const startDay = (first.getDay() + 6) % 7; /* Monday first */
+  const daysInMonth = new Date(y, mo + 1, 0).getDate();
+  const daysPrev = new Date(y, mo, 0).getDate();
+  const todayIso = isoOffset(0);
+  const monthName = first.toLocaleDateString("en-IN", {month:"long", year:"numeric"});
+  let cells = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => '<div class="dow">' + d + '</div>').join("");
+  const cellFor = (dateObj, out) => {
+    const iso = dateObj.getFullYear() + "-" + String(dateObj.getMonth()+1).padStart(2,"0") + "-" + String(dateObj.getDate()).padStart(2,"0");
+    const dayTasks = rows.filter(t => t.due === iso);
+    const shown = dayTasks.slice(0, 3);
+    return '<div class="day' + (out ? " out" : "") + (iso === todayIso ? " is-today" : "") + '"><b>' + dateObj.getDate() + '</b>' +
+      (iso === todayIso ? '<span class="today-tag">Today</span>' : '') +
+      shown.map(t => '<button type="button" class="cal-task' + (t.status === "done" ? " done" : "") + '" style="border-left-color:' + esc(projectOf(t).color) + ';background:' + esc(projectOf(t).color) + '22" data-open="' + t.id + '" title="' + esc(t.title) + '">' + esc(t.title) + '</button>').join("") +
+      (dayTasks.length > 3 ? '<div class="cal-more">+' + (dayTasks.length - 3) + ' more, use List view</div>' : '') + '</div>';
+  };
+  for(let i = startDay - 1; i >= 0; i--) cells += cellFor(new Date(y, mo - 1, daysPrev - i), true);
+  for(let d = 1; d <= daysInMonth; d++) cells += cellFor(new Date(y, mo, d), false);
+  const total = startDay + daysInMonth;
+  const trailing = (7 - (total % 7)) % 7;
+  for(let d = 1; d <= trailing; d++) cells += cellFor(new Date(y, mo + 1, d), true);
+  const undated = rows.filter(t => !t.due).length;
+  return '<div class="cal-head"><button class="btn small" type="button" id="calPrev">Previous</button>' +
+    '<h2>' + monthName + '</h2><button class="btn small" type="button" id="calNext">Next</button>' +
+    '<button class="btn small" type="button" id="calToday">Today</button>' +
+    '<span class="small">' + rows.filter(t => t.due).length + ' dated tasks in this filter' + (undated ? ', ' + undated + ' without a due date' : '') + '</span></div>' +
+    '<div class="cal">' + cells + '</div>' +
+    '<div class="chip-row" style="margin-top:14px">' + state.projects.map(p => '<span class="proj-tag"><i style="background:' + esc(p.color) + '"></i>' + esc(p.name) + '</span>').join("") + '</div>';
+}
+
+function renderProjects(){
+  const cards = state.projects.map(p => {
+    const tasks = state.tasks.filter(t => t.projectId === p.id);
+    const done = tasks.filter(t => t.status === "done").length;
+    const open = tasks.length - done;
+    const overdue = tasks.filter(t => t.due && t.due < isoOffset(0) && t.status !== "done").length;
+    const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+    const next = tasks.filter(t => t.status !== "done").sort((a,b) => String(a.due).localeCompare(String(b.due)))[0];
+    return '<div class="panel"><span class="proj-tag"><i style="background:' + esc(p.color) + '"></i>Project (demo)</span>' +
+      '<h2 style="margin-top:8px">' + esc(p.name) + '</h2><p class="small">' + esc(p.desc || "") + '</p>' +
+      '<div class="bar"><i style="width:' + pct + '%;background:' + esc(p.color) + '"></i></div>' +
+      '<div class="kv"><span>Completion</span><b>' + pct + '% (' + done + ' of ' + tasks.length + ')</b></div>' +
+      '<div class="kv"><span>Open tasks</span><b>' + open + '</b></div>' +
+      '<div class="kv"><span>Overdue</span><b>' + overdue + '</b></div>' +
+      '<div class="kv"><span>Next due</span><b>' + (next ? esc(next.title) + ' (' + esc(dueInfo(next.due).label) + ')' : "Nothing open") + '</b></div>' +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn small dark" type="button" data-project-filter="' + p.id + '">View tasks</button>' +
+      '<button class="btn small danger" type="button" data-project-delete="' + p.id + '">Delete project</button></div></div>';
+  }).join("");
+  return '<div class="grid">' + cards + '</div>' +
+    '<div class="panel" style="margin-top:16px"><h2>Add a project</h2><p class="small">Saved in this browser with the rest of the demo workspace.</p>' +
+    '<form class="stack" id="projectForm" style="margin-top:12px"><div class="two">' +
+    '<label class="field">Name <input type="text" id="npName" required maxlength="60" placeholder="For example: Winter campaign"></label>' +
+    '<label class="field">Colour <input type="color" id="npColor" value="#2456c8"></label></div>' +
+    '<label class="field">Description <input type="text" id="npDesc" maxlength="140" placeholder="One plain line about this project"></label>' +
+    '<div><button class="btn primary" type="submit">Add project</button></div></form></div>';
+}
+
+function renderTeam(){
+  const cards = state.team.map(m => {
+    const mine = state.tasks.filter(t => t.assignee === m.id);
+    const open = mine.filter(t => t.status !== "done");
+    const done = mine.length - open.length;
+    const high = open.filter(t => t.priority === "High").length;
+    const overdue = open.filter(t => t.due && t.due < isoOffset(0)).length;
+    const load = Math.min(100, open.length * 20);
+    return '<div class="panel"><div class="member"><span class="avatar" style="background:' + esc(m.color) + '">' + initials(m.name) + '</span>' +
+      '<div><h3>' + esc(m.name) + '</h3><p class="small" style="margin:0">' + esc(m.role) + '</p></div></div>' +
+      '<div class="bar"><i style="width:' + load + '%;background:' + esc(m.color) + '"></i></div>' +
+      '<div class="kv"><span>Open tasks</span><b>' + open.length + '</b></div>' +
+      '<div class="kv"><span>High priority open</span><b>' + high + '</b></div>' +
+      '<div class="kv"><span>Overdue</span><b>' + overdue + '</b></div>' +
+      '<div class="kv"><span>Completed</span><b>' + done + '</b></div>' +
+      '<div style="margin-top:14px"><button class="btn small dark" type="button" data-member-filter="' + m.id + '">View their tasks</button></div></div>';
+  }).join("");
+  return '<div class="grid">' + cards + '</div>' +
+    '<div class="panel" style="margin-top:16px"><h2>Add a team member</h2><p class="small">Demo only. No invite is sent and no account is created.</p>' +
+    '<form class="stack" id="memberForm" style="margin-top:12px"><div class="two">' +
+    '<label class="field">Name <input type="text" id="nmName" required maxlength="50" placeholder="Full name"></label>' +
+    '<label class="field">Role <input type="text" id="nmRole" maxlength="50" placeholder="For example: Support"></label></div>' +
+    '<div><button class="btn primary" type="submit">Add member</button></div></form></div>';
+}
+
+function renderActivity(){
+  if(!state.activity.length) return emptyState("No activity yet", "Create, move or comment on a task and it will be recorded here.", "Add a task");
+  return '<div class="activity">' + state.activity.map(a => {
+    const m = memberOf(a.actor);
+    return '<div class="act"><span class="avatar" style="background:' + esc(m.color) + '">' + initials(m.name) + '</span>' +
+      '<div><b>' + esc(m.name) + '</b><p>' + esc(a.text) + '</p></div>' +
+      '<span class="when">' + timeAgo(a.ts) + '</span></div>';
+  }).join("") + '</div><p class="small" style="margin-top:12px">Showing the latest ' + state.activity.length + ' events. The log is stored with the workspace in this browser.</p>';
+}
+
+function renderSettings(){
+  const s = state.settings;
+  return '<div class="grid">' +
+    '<div class="panel"><h2>Display</h2>' +
+    '<div class="switch-row"><div><b>Compact density</b><p class="small" style="margin:2px 0 0">Tighter cards and panels.</p></div><input type="checkbox" id="setDensity" ' + (s.density === "compact" ? "checked" : "") + '></div>' +
+    '<div class="switch-row"><div><b>Show completed tasks</b><p class="small" style="margin:2px 0 0">Turn off to focus only on open work.</p></div><input type="checkbox" id="setShowDone" ' + (s.showDone ? "checked" : "") + '></div>' +
+    '<label class="field" style="margin-top:14px">Default view on load <select id="setDefault">' +
+      VIEWS.slice(0,3).map(v => '<option value="' + v.id + '"' + (s.defaultView === v.id ? " selected" : "") + '>' + v.label + '</option>').join("") +
+    '</select></label></div>' +
+    '<div class="panel"><h2>Your data</h2><p class="small">This demo stores everything in <code>localStorage</code> under one key on this device. Export it, copy it, or import a previous export. Nothing leaves the browser unless you send the file yourself.</p>' +
+    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0"><button class="btn dark" type="button" id="setExport">Export JSON</button>' +
+    '<button class="btn" type="button" id="setCopyJson">Copy JSON</button>' +
+    '<button class="btn" type="button" id="setCopySummary">Copy summary</button></div>' +
+    '<label class="field">Import a TaskFlow JSON export <input type="file" id="importFile" accept="application/json,.json"></label>' +
+    '<div class="kv" style="margin-top:12px"><span>Tasks</span><b>' + state.tasks.length + '</b></div>' +
+    '<div class="kv"><span>Projects</span><b>' + state.projects.length + '</b></div>' +
+    '<div class="kv"><span>Team members</span><b>' + state.team.length + '</b></div></div>' +
+    '<div class="panel"><h2>Reset demo</h2><p class="small">Restore the original seeded demo workspace. Your changes in this browser will be replaced. Export first if you want to keep them.</p>' +
+    '<button class="btn danger" type="button" id="resetDemo" style="margin-top:12px">Reset to demo data</button>' +
+    '<h2 style="margin-top:26px">Keyboard shortcuts</h2>' +
+    '<div class="kv"><span>New task</span><b>N</b></div><div class="kv"><span>Search</span><b>/</b></div>' +
+    '<div class="kv"><span>Board / List / Calendar</span><b>B / L / C</b></div><div class="kv"><span>Close panel</span><b>Esc</b></div></div>' +
+    '</div>' +
+    '<div class="panel" style="margin-top:16px"><h2>REST API shape this UI expects</h2><p class="small">Documented honestly: these endpoints do not exist yet. This is the contract the service layer was written against, so a real backend can be added without redesigning the interface.</p>' +
+    '<table class="api-table"><tr><th>Method</th><th>Path</th><th>Purpose</th></tr>' +
+    [["GET","/projects","List projects with task counts"],["POST","/projects","Create a project"],
+     ["GET","/tasks?project=&status=&q=","List and filter tasks"],["POST","/tasks","Create a task"],
+     ["PATCH","/tasks/:id","Update fields, including status moves"],["DELETE","/tasks/:id","Delete a task"],
+     ["POST","/tasks/:id/comments","Add a comment"],["GET","/team","List members with workload"],
+     ["GET","/activity","Recent activity events"]]
+     .map(r => '<tr><td><code>' + r[0] + '</code></td><td><code>' + esc(r[1]) + '</code></td><td>' + esc(r[2]) + '</td></tr>').join("") +
+    '</table></div>';
+}
+
+/* Task drawer */
+function openDrawer(id){
+  openTaskId = id;
+  renderDrawer();
+  $("drawer").classList.add("open");
+  $("drawer").setAttribute("aria-hidden", "false");
+  $("overlay").classList.add("open");
+}
+function closeDrawer(){
+  openTaskId = null;
+  $("drawer").classList.remove("open");
+  $("drawer").setAttribute("aria-hidden", "true");
+  if(!$("modal").classList.contains("open")) $("overlay").classList.remove("open");
+}
+function renderDrawer(){
+  const t = state.tasks.find(x => x.id === openTaskId);
+  const el = $("drawer");
+  if(!t){ el.innerHTML = ""; return; }
+  const p = projectOf(t), d = dueInfo(t.due);
+  el.innerHTML =
+    '<button class="close-x" type="button" id="drawerClose" aria-label="Close task details">x</button>' +
+    '<span class="proj-tag"><i style="background:' + esc(p.color) + '"></i>' + esc(p.name) + '</span>' +
+    '<h2>' + esc(t.title) + '</h2>' +
+    '<p class="small">' + statusLabel(t.status) + ' &middot; ' + t.priority + ' priority &middot; <span class="due ' + (t.status === "done" ? "" : d.cls) + '">' + esc(t.status === "done" ? "Completed" : d.label) + '</span> &middot; created ' + timeAgo(t.created) + '</p>' +
+    '<form class="stack" id="editForm" style="margin-top:16px">' +
+    '<label class="field">Title <input type="text" id="eTitle" value="' + esc(t.title) + '" required maxlength="120"></label>' +
+    '<label class="field">Description <textarea id="eDesc">' + esc(t.desc || "") + '</textarea></label>' +
+    '<div class="two"><label class="field">Status <select id="eStatus">' +
+      STATUS.map(s => '<option value="' + s.id + '"' + (t.status === s.id ? " selected" : "") + '>' + s.label + '</option>').join("") + '</select></label>' +
+    '<label class="field">Priority <select id="ePriority">' +
+      ["High","Medium","Low"].map(x => '<option' + (t.priority === x ? " selected" : "") + '>' + x + '</option>').join("") + '</select></label></div>' +
+    '<div class="two"><label class="field">Project <select id="eProject">' +
+      state.projects.map(x => '<option value="' + x.id + '"' + (t.projectId === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>').join("") + '</select></label>' +
+    '<label class="field">Assign to <select id="eAssignee">' +
+      state.team.map(x => '<option value="' + x.id + '"' + (t.assignee === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>').join("") + '</select></label></div>' +
+    '<div class="two"><label class="field">Due date <input type="date" id="eDue" value="' + esc(t.due || "") + '"></label>' +
+    '<label class="field">Tags <span>comma separated</span><input type="text" id="eTags" value="' + esc((t.tags || []).join(", ")) + '"></label></div>' +
+    '<div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn primary" type="submit">Save changes</button>' +
+    '<button class="btn" type="button" id="dupBtn">Duplicate</button>' +
+    '<button class="btn danger" type="button" id="delBtn">Delete task</button></div></form>' +
+    '<div class="section-title">Comments (' + t.comments.length + ')</div>' +
+    (t.comments.length ? t.comments.map(c => {
+      const m = memberOf(c.author);
+      return '<div class="comment"><span class="avatar" style="background:' + esc(m.color) + '">' + initials(m.name) + '</span>' +
+        '<div><b>' + esc(m.name) + '</b> <span class="when">' + timeAgo(c.ts) + '</span><p>' + esc(c.text) + '</p></div></div>';
+    }).join("") : '<p class="small">No comments yet. Add the first update below so the next person has context.</p>') +
+    '<form class="stack" id="commentForm" style="margin-top:14px">' +
+    '<label class="field">Add a comment <span>as ' + esc(memberOf("m1").name) + ', demo user</span>' +
+    '<textarea id="commentText" placeholder="What changed, what is blocked, what is next?" required></textarea></label>' +
+    '<div><button class="btn dark" type="submit">Post comment</button></div></form>';
+  $("drawerClose").onclick = closeDrawer;
+  $("editForm").onsubmit = e => {
+    e.preventDefault();
+    updateTask(t.id, {
+      title: $("eTitle").value.trim() || t.title,
+      desc: $("eDesc").value.trim(),
+      status: $("eStatus").value,
+      priority: $("ePriority").value,
+      projectId: $("eProject").value,
+      assignee: $("eAssignee").value,
+      due: $("eDue").value,
+      tags: $("eTags").value.split(",").map(x => x.trim()).filter(Boolean)
+    });
+    toast("Task saved.");
+  };
+  $("dupBtn").onclick = () => duplicateTask(t.id);
+  $("delBtn").onclick = () => { if(confirm("Delete this task? This only affects the demo data in your browser.")) deleteTask(t.id); };
+  $("commentForm").onsubmit = e => {
+    e.preventDefault();
+    addComment(t.id, $("commentText").value);
+    toast("Comment posted.");
+  };
+}
+
+/* Main render */
+function renderStats(){
+  const today = isoOffset(0), weekEnd = isoOffset(7);
+  const total = state.tasks.length;
+  const done = state.tasks.filter(t => t.status === "done").length;
+  const open = total - done;
+  const overdue = state.tasks.filter(t => t.due && t.due < today && t.status !== "done").length;
+  const high = state.tasks.filter(t => t.priority === "High" && t.status !== "done").length;
+  const dueWeek = state.tasks.filter(t => t.due && t.due >= today && t.due <= weekEnd && t.status !== "done").length;
+  const inReview = state.tasks.filter(t => t.status === "review").length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const cells = [
+    [total, "Total tasks", ""], [open, "Open", ""], [done, "Done", ""],
+    [overdue, "Overdue", overdue ? "warn" : ""], [high, "High priority open", high ? "warn" : ""],
+    [dueWeek, "Due in 7 days", ""]
+  ];
+  $("stats").innerHTML = cells.map(c => '<div class="stat ' + c[2] + '"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>').join("");
+  $("progPct").textContent = pct + "%";
+  $("progBar").style.width = pct + "%";
+  $("progNote").textContent = done + " of " + total + " tasks done, " + inReview + " waiting in review (demo workspace)";
+}
+function renderNav(){
+  const counts = {
+    board: state.tasks.filter(t => t.status !== "done").length,
+    list: state.tasks.length,
+    calendar: state.tasks.filter(t => t.due && t.due >= isoOffset(0) && t.status !== "done").length,
+    projects: state.projects.length,
+    team: state.team.length,
+    activity: state.activity.length,
+    settings: ""
+  };
+  $("nav").innerHTML = VIEWS.map(v =>
+    '<button type="button" class="nav-btn' + (view === v.id ? " on" : "") + '" data-view="' + v.id + '">' +
+    '<span aria-hidden="true">' + v.icon + '</span>' + v.label +
+    (counts[v.id] !== "" ? '<span class="count">' + counts[v.id] + '</span>' : '') + '</button>'
+  ).join("");
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; render(); window.scrollTo({top:0, behavior:"smooth"}); });
+}
+function renderChips(rows){
+  const chips = [["all","All"],["mine","Assigned to me"],["overdue","Overdue"],["today","Due today"],["week","Due this week"],["high","High priority"]];
+  $("quickChips").innerHTML = chips.map(c =>
+    '<button type="button" class="chip' + (quick === c[0] ? " on" : "") + '" data-quick="' + c[0] + '">' + c[1] + '</button>'
+  ).join("") + '<span class="result-note">' + rows.length + ' of ' + state.tasks.length + ' tasks shown</span>';
+  document.querySelectorAll("[data-quick]").forEach(b => b.onclick = () => { quick = b.dataset.quick; render(); });
+}
+function fillFilterOptions(){
+  const fp = $("fProject"), fa = $("fAssignee");
+  const curP = fp.value || "all", curA = fa.value || "all";
+  fp.innerHTML = '<option value="all">All projects</option>' + state.projects.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("");
+  fa.innerHTML = '<option value="all">Everyone</option>' + state.team.map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join("");
+  fp.value = [...fp.options].some(o => o.value === curP) ? curP : "all";
+  fa.value = [...fa.options].some(o => o.value === curA) ? curA : "all";
+  $("nProject").innerHTML = state.projects.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join("");
+  $("nAssignee").innerHTML = state.team.map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join("");
+}
+function render(){
+  document.body.classList.toggle("compact", state.settings.density === "compact");
+  const meta = VIEWS.find(v => v.id === view) || VIEWS[0];
+  $("viewTitle").textContent = meta.title;
+  $("viewSub").textContent = meta.sub;
+  const taskViews = ["board","list","calendar"].includes(view);
+  $("toolbar").classList.toggle("hidden", !taskViews);
+  $("quickChips").classList.toggle("hidden", !taskViews);
+  fillFilterOptions();
+  renderNav();
+  renderStats();
+  const rows = visibleTasks();
+  renderChips(rows);
+  const el = $("view");
+  if(view === "board") el.innerHTML = renderBoard(rows);
+  else if(view === "list") el.innerHTML = renderList(rows);
+  else if(view === "calendar") el.innerHTML = renderCalendar(rows);
+  else if(view === "projects") el.innerHTML = renderProjects();
+  else if(view === "team") el.innerHTML = renderTeam();
+  else if(view === "activity") el.innerHTML = renderActivity();
+  else el.innerHTML = renderSettings();
+  bindViewEvents();
+}
+function bindViewEvents(){
+  document.querySelectorAll("[data-open]").forEach(el => {
+    el.addEventListener("click", e => {
+      if(e.target.closest("[data-toggle],[data-delete]")) return;
+      openDrawer(el.dataset.open);
+    });
+    el.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openDrawer(el.dataset.open); } });
+  });
+  document.querySelectorAll("[data-toggle]").forEach(cb => cb.onchange = () =>
+    updateTask(cb.dataset.toggle, {status: cb.checked ? "done" : "todo"}));
+  document.querySelectorAll("[data-delete]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if(confirm("Delete this task? This only affects the demo data in your browser.")) deleteTask(b.dataset.delete);
+  });
+  document.querySelectorAll('[data-action="new"]').forEach(b => b.onclick = openModal);
+  /* Drag and drop between board columns */
+  document.querySelectorAll("[data-drag]").forEach(card => {
+    card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", card.dataset.drag));
+  });
+  document.querySelectorAll("[data-col]").forEach(col => {
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("dragover"); });
+    col.addEventListener("dragleave", () => col.classList.remove("dragover"));
+    col.addEventListener("drop", e => {
+      e.preventDefault(); col.classList.remove("dragover");
+      const id = e.dataTransfer.getData("text/plain");
+      if(id) updateTask(id, {status: col.dataset.col});
+    });
+  });
+  const prev = $("calPrev"), next = $("calNext"), todayBtn = $("calToday");
+  if(prev) prev.onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); render(); };
+  if(next) next.onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); render(); };
+  if(todayBtn) todayBtn.onclick = () => { calCursor = new Date(); calCursor.setDate(1); render(); };
+  document.querySelectorAll("[data-project-filter]").forEach(b => b.onclick = () => {
+    $("fProject").value = b.dataset.projectFilter; view = "board"; render();
+  });
+  document.querySelectorAll("[data-project-delete]").forEach(b => b.onclick = () => {
+    const p = state.projects.find(x => x.id === b.dataset.projectDelete);
+    const n = state.tasks.filter(t => t.projectId === p.id).length;
+    if(n && !confirm(p.name + " has " + n + " tasks. Delete the project and its tasks from this demo?")) return;
+    if(!n && !confirm("Delete project " + p.name + "?")) return;
+    state.tasks = state.tasks.filter(t => t.projectId !== p.id);
+    state.projects = state.projects.filter(x => x.id !== p.id);
+    logActivity("deleted project " + p.name);
+    save(); render(); toast("Project deleted.");
+  });
+  document.querySelectorAll("[data-member-filter]").forEach(b => b.onclick = () => {
+    $("fAssignee").value = b.dataset.memberFilter; view = "list"; render();
+  });
+  const pf = $("projectForm");
+  if(pf) pf.onsubmit = e => {
+    e.preventDefault();
+    const p = {id: uid(), name: $("npName").value.trim(), desc: $("npDesc").value.trim(), color: $("npColor").value};
+    if(!p.name) return;
+    state.projects.push(p);
+    logActivity("created project " + p.name);
+    save(); render(); toast("Project added.");
+  };
+  const mf = $("memberForm");
+  if(mf) mf.onsubmit = e => {
+    e.preventDefault();
+    const colors = ["#c92a1d","#2456c8","#177a4c","#6c3ec9","#a35b00","#0e7c86"];
+    const m = {id: uid(), name: $("nmName").value.trim(), role: ($("nmRole").value.trim() || "Team member") + " (demo)", color: colors[state.team.length % colors.length]};
+    if(!m.name) return;
+    state.team.push(m);
+    logActivity("added team member " + m.name);
+    save(); render(); toast("Team member added. No invite was sent, this is a demo.");
+  };
+  const sd = $("setDensity"), ss = $("setShowDone"), sdef = $("setDefault");
+  if(sd) sd.onchange = () => { state.settings.density = sd.checked ? "compact" : "comfortable"; save(); render(); };
+  if(ss) ss.onchange = () => { state.settings.showDone = ss.checked; save(); render(); };
+  if(sdef) sdef.onchange = () => { state.settings.defaultView = sdef.value; save(); toast("Default view saved."); };
+  const se = $("setExport"), scj = $("setCopyJson"), scs = $("setCopySummary"), rd = $("resetDemo"), imp = $("importFile");
+  if(se) se.onclick = exportJSON;
+  if(scj) scj.onclick = () => copyText(JSON.stringify(state, null, 2), "Workspace JSON copied.");
+  if(scs) scs.onclick = copySummary;
+  if(rd) rd.onclick = () => {
+    if(!confirm("Reset to the original demo data? Your changes in this browser will be replaced.")) return;
+    state = seed(); save(); view = "board"; quick = "all"; render(); toast("Demo data restored.");
+  };
+  if(imp) imp.onchange = () => {
+    const file = imp.files[0];
+    if(!file) return;
+    file.text().then(text => {
+      try {
+        const data = JSON.parse(text);
+        if(!Array.isArray(data.tasks) || !Array.isArray(data.projects) || !Array.isArray(data.team)) throw new Error("shape");
+        state = data;
+        if(!state.activity) state.activity = [];
+        if(!state.settings) state.settings = {density:"comfortable", showDone:true, defaultView:"board"};
+        logActivity("imported a workspace export");
+        save(); render(); toast("Workspace imported.");
+      } catch(err){ toast("That file is not a valid TaskFlow export."); }
+    });
+  };
+}
+
+/* Export and copy */
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "taskflow-demo-export.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("JSON export downloaded.");
+}
+function copyText(text, msg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast(msg)).catch(() => toast("Copy failed in this browser. Use Export JSON instead."));
+  } else toast("Copy is not available here. Use Export JSON instead.");
+}
+function copySummary(){
+  const today = isoOffset(0);
+  const lines = ["TaskFlow demo summary (" + new Date().toLocaleDateString("en-IN") + ")",
+    "Total " + state.tasks.length + ", open " + state.tasks.filter(t => t.status !== "done").length +
+    ", done " + state.tasks.filter(t => t.status === "done").length +
+    ", overdue " + state.tasks.filter(t => t.due && t.due < today && t.status !== "done").length, ""];
+  state.projects.forEach(p => {
+    const tasks = state.tasks.filter(t => t.projectId === p.id);
+    lines.push(p.name + ": " + tasks.filter(t => t.status === "done").length + "/" + tasks.length + " done");
+  });
+  lines.push("", "Open high priority:");
+  state.tasks.filter(t => t.priority === "High" && t.status !== "done")
+    .forEach(t => lines.push("- " + t.title + " (" + dueInfo(t.due).label + ", " + memberOf(t.assignee).name + ")"));
+  copyText(lines.join("\n"), "Summary copied. Paste it anywhere.");
+}
+
+/* New task modal with draft autosave */
+const draftFields = ["nTitle","nDesc","nProject","nAssignee","nPriority","nStatus","nDue","nTags"];
+function saveDraft(){
+  const draft = {};
+  draftFields.forEach(id => draft[id] = $(id).value);
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}
+function restoreDraft(){
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if(!draft) return false;
+    let restored = false;
+    draftFields.forEach(id => { if(draft[id]){ $(id).value = draft[id]; restored = true; } });
+    return restored;
+  } catch(e){ return false; }
+}
+function openModal(){
+  fillFilterOptions();
+  if(!$("nDue").value) $("nDue").value = isoOffset(3);
+  const restored = restoreDraft();
+  $("draftNote").textContent = restored
+    ? "Draft restored from last time. It autosaves as you type."
+    : "Draft autosaves as you type, so closing this by accident loses nothing.";
+  $("modal").classList.add("open");
+  $("overlay").classList.add("open");
+  setTimeout(() => $("nTitle").focus(), 60);
+}
+function closeModal(){
+  $("modal").classList.remove("open");
+  if(!openTaskId) $("overlay").classList.remove("open");
+}
+
+/* Wiring */
+$("newBtn").onclick = openModal;
+$("modalClose").onclick = closeModal;
+$("overlay").onclick = () => { closeModal(); closeDrawer(); };
+$("exportBtn").onclick = exportJSON;
+$("copyBtn").onclick = copySummary;
+draftFields.forEach(id => $(id).addEventListener("input", saveDraft));
+$("taskForm").onsubmit = e => {
+  e.preventDefault();
+  const title = $("nTitle").value.trim();
+  if(!title) return;
+  createTask({
+    title,
+    desc: $("nDesc").value.trim(),
+    projectId: $("nProject").value,
+    assignee: $("nAssignee").value,
+    priority: $("nPriority").value,
+    status: $("nStatus").value,
+    due: $("nDue").value,
+    tags: $("nTags").value.split(",").map(x => x.trim()).filter(Boolean)
+  });
+  localStorage.removeItem(DRAFT_KEY);
+  e.target.reset();
+  closeModal();
+  if(!["board","list","calendar"].includes(view)) view = "board";
+  render();
+  toast("Task added and saved in this browser.");
+};
+["q","fProject","fStatus","fPriority","fAssignee","sortBy"].forEach(id => $(id).addEventListener("input", render));
+$("clearFilters").onclick = () => {
+  $("q").value = ""; $("fProject").value = "all"; $("fStatus").value = "all";
+  $("fPriority").value = "all"; $("fAssignee").value = "all"; quick = "all";
+  render(); toast("Filters cleared.");
+};
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(e.key === "Escape"){ closeModal(); closeDrawer(); return; }
+  if(typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k === "n"){ e.preventDefault(); openModal(); }
+  else if(e.key === "/"){ e.preventDefault(); if(!["board","list","calendar"].includes(view)){ view = "board"; render(); } $("q").focus(); }
+  else if(k === "b"){ view = "board"; render(); }
+  else if(k === "l"){ view = "list"; render(); }
+  else if(k === "c"){ view = "calendar"; render(); }
+});
+save();
+render();
+</script>
+</body>
+</html>
