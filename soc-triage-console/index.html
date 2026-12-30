@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOC Triage Console - Synthetic Demo by Suryansh Thakur</title>
+<meta name="description" content="A static, honest SOC triage demo: paste logs or load a synthetic sample set, classify severity with visible rules, map MITRE ATT&CK, work a playbook, export a report.">
+<style>
+:root{
+  --bg:#07090d; --panel:#0e1219; --panel2:#121826; --line:#232c3d; --line2:#2e3a50;
+  --text:#eef2f8; --muted:#9aa7ba; --faint:#6b7a90;
+  --crit:#ff4d4d; --high:#ff8a3d; --med:#ffc53d; --low:#3ddc97; --info:#4da3ff;
+  --accent:#ff5a4e; --accent2:#7c5cff; --ok:#3ddc97;
+  --radius:16px; --pad:18px;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;
+  background-image:radial-gradient(900px 420px at 85% -10%,rgba(124,92,255,.16),transparent 60%),radial-gradient(700px 380px at -10% 0%,rgba(255,90,78,.12),transparent 55%);}
+body.compact{--pad:12px;font-size:14px}
+a{color:var(--info)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1560px;margin:0 auto;padding:0 18px 56px}
+.topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(7,9,13,.82);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1560px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mark{width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.brand b{display:block;font-size:16px;letter-spacing:.01em}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid #6b4a1f;background:rgba(255,197,61,.12);color:var(--med)}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--med);display:inline-block}
+.top-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.clock{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.btn{appearance:none;border:1px solid var(--line2);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 14px;font-weight:600;font-size:13.5px;cursor:pointer;min-height:42px;transition:border-color .15s,transform .15s,background .15s}
+.btn:hover{border-color:var(--faint)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#d63a2e);border-color:transparent;color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:#5c2626;color:#ff9a9a}
+.btn.small{padding:6px 10px;min-height:36px;font-size:12.5px}
+.wrap .hero{padding:34px 0 8px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:26px;align-items:end}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,5.4vw,60px);line-height:1.02;margin:10px 0 12px}
+h1 em{color:var(--accent);font-style:italic}
+.lede{color:var(--muted);max-width:640px;margin:0;font-size:16px}
+.honest{border:1px solid var(--line);border-left:3px solid var(--med);background:var(--panel);border-radius:12px;padding:14px 16px;font-size:13.5px;color:var(--muted)}
+.honest b{color:var(--text)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:22px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpi .n{font-size:32px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:7px}
+.kpi.crit .n{color:var(--crit)} .kpi.open .n{color:var(--high)} .kpi.done .n{color:var(--ok)}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr) 400px;gap:16px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
+.panel h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.panel .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);margin:20px 0 10px}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+textarea,input[type="search"],input[type="text"],select{width:100%;background:#0a0e15;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:14px}
+textarea{font-family:var(--mono);font-size:12.5px;line-height:1.6;resize:vertical}
+textarea::placeholder{color:var(--faint)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+.hint{font-size:12px;color:var(--faint);margin-top:10px}
+kbd{font-family:var(--mono);font-size:11px;background:#1a2233;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.chart-flex{display:flex;gap:16px;align-items:center}
+.donut-wrap{position:relative;width:132px;height:132px;flex:0 0 auto}
+.donut-wrap svg{transform:rotate(-90deg)}
+.donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut-center b{font-size:26px;line-height:1}
+.donut-center span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.legend{display:grid;gap:7px;font-size:13px;flex:1}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4px;height:96px;margin-top:6px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;min-width:0}
+.bar .fill{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--info),#2b5f9e);min-height:3px;transition:height .35s}
+.bar.hot .fill{background:linear-gradient(180deg,var(--crit),#8f2b2b)}
+.bar span{font-size:9.5px;color:var(--faint);font-family:var(--mono);white-space:nowrap}
+.bar .v{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+details.rule{border-top:1px solid var(--line);padding:9px 0}
+details.rule summary{cursor:pointer;font-size:13.5px;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+details.rule summary::-webkit-details-marker{display:none}
+details.rule p{margin:7px 0 2px;font-size:12.5px;color:var(--muted)}
+details.rule code{font-family:var(--mono);font-size:11.5px;color:var(--info);word-break:break-all}
+.toolbar{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.queue-meta{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap;gap:6px}
+.incident{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--faint);border-radius:12px;padding:13px 14px;margin-bottom:9px;cursor:pointer;transition:border-color .15s,transform .15s}
+.incident:hover{border-color:var(--line2)}
+.incident.selected{border-color:var(--info);box-shadow:0 0 0 1px var(--info) inset}
+.incident.sev-Critical{border-left-color:var(--crit)} .incident.sev-High{border-left-color:var(--high)}
+.incident.sev-Medium{border-left-color:var(--med)} .incident.sev-Low{border-left-color:var(--low)}
+.incident.closed{opacity:.55}
+.inc-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inc-title{font-weight:700;font-size:14.5px}
+.inc-meta{display:block;font-size:12.5px;color:var(--muted);margin-top:5px;font-family:var(--mono);word-break:break-all}
+.pill{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid}
+.pill.Critical{color:var(--crit);border-color:#5c2626;background:rgba(255,77,77,.1)}
+.pill.High{color:var(--high);border-color:#5c3a1f;background:rgba(255,138,61,.1)}
+.pill.Medium{color:var(--med);border-color:#5c4d1f;background:rgba(255,197,61,.1)}
+.pill.Low{color:var(--low);border-color:#1f4d38;background:rgba(61,220,151,.1)}
+.pill.status{color:var(--muted);border-color:var(--line2);background:transparent}
+.pill.status.Open{color:var(--high)} .pill.status.Investigating{color:var(--info)} .pill.status.Closed{color:var(--ok)}
+.progress{display:block;height:6px;background:#0a0e15;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:9px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--info));border-radius:99px;transition:width .3s}
+.inc-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:6px;flex-wrap:wrap;gap:4px}
+.empty{border:1.5px dashed var(--line2);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+.empty .btn{margin-top:14px}
+.detail-head{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.detail-head h2{font-size:19px;line-height:1.3;flex:1;min-width:180px}
+.kv{display:grid;grid-template-columns:118px minmax(0,1fr);gap:7px 12px;font-size:13.5px;margin:14px 0}
+.kv dt{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+.kv dd{margin:0;word-break:break-word}
+.mono{font-family:var(--mono);font-size:12.5px}
+.raw{background:#070a10;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-all;color:#c8d6ea;max-height:180px;overflow:auto}
+.mitre{border:1px solid #3a2f63;background:rgba(124,92,255,.1);border-radius:12px;padding:13px 14px;font-size:13.5px}
+.mitre b{color:#c4b5fd}
+.why{font-size:13.5px;color:var(--muted);margin:12px 0 0}
+.check{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer;background:var(--panel2)}
+.check input{width:20px;height:20px;margin-top:1px;accent-color:var(--ok);flex:0 0 auto;cursor:pointer}
+.check.done span{color:var(--faint);text-decoration:line-through}
+.timeline{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid var(--line2);display:grid;gap:13px}
+.timeline li{position:relative;font-size:13px}
+.timeline li::before{content:"";position:absolute;left:-22px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--info);border:2px solid var(--bg)}
+.timeline li.crit::before{background:var(--crit)} .timeline li.ok::before{background:var(--ok)}
+.timeline time{display:block;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.timeline .rel{color:var(--muted)}
+.settings{display:none;margin-bottom:16px}
+.settings.open{display:block}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.switch-row small{display:block;color:var(--muted);font-size:12.5px}
+.switch-row input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
+.modal-back{position:fixed;inset:0;background:rgba(3,5,8,.72);z-index:60;display:none;place-items:center;padding:18px}
+.modal-back.open{display:grid}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:18px;max-width:520px;width:100%;padding:24px;max-height:88vh;overflow:auto}
+.modal h2{margin:0 0 14px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;font-size:14px;align-items:center}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:#182034;border:1px solid var(--line2);color:var(--text);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:80;opacity:0;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#toast.show{transform:translate(-50%,0);opacity:1}
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:20px;color:var(--faint);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media (max-width:1280px){.grid{grid-template-columns:320px minmax(0,1fr)}.col-detail{grid-column:1/-1}}
+@media (max-width:860px){
+  .wrap .hero{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)} .kpi:last-child{grid-column:1/-1}
+  .toolbar{grid-template-columns:1fr 1fr} .toolbar input{grid-column:1/-1}
+  .chart-flex{flex-direction:column;align-items:flex-start}
+  .kv{grid-template-columns:96px minmax(0,1fr)}
+  .clock{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="mark" aria-hidden="true">SOC</div>
+    <div class="brand"><b>SOC Triage Console</b><span>By Suryansh Thakur, portfolio demo</span></div>
+    <span class="badge"><i></i>Synthetic demo data</span>
+    <div class="top-actions">
+      <span class="clock" id="clock" aria-label="Local time"></span>
+      <button class="btn small ghost" id="btnShortcuts" type="button">Shortcuts <kbd>?</kbd></button>
+      <button class="btn small ghost" id="btnSettings" type="button" aria-expanded="false">Settings</button>
+      <button class="btn small" id="btnCsv" type="button">Export queue CSV</button>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Security operations, worked by hand</div>
+      <h1>From raw log line<br>to a <em>worked incident.</em></h1>
+      <p class="lede">Paste log lines or load the synthetic sample set. Visible rules classify severity, map each hit to MITRE ATT&amp;CK, and put it in a queue you can search, assign, work through a playbook, and export as a report.</p>
+    </div>
+    <aside class="honest"><b>Honest scope.</b> This is a static browser demo. There is no live SIEM, no server and no real company data. Sample logs are synthetic, use documentation IP ranges, and every classification rule is shown on this page so each decision can be explained.</aside>
+  </section>
+  <section class="kpis" aria-label="Live counts">
+    <div class="kpi"><div class="n" id="kTotal">0</div><div class="l">Total incidents</div></div>
+    <div class="kpi crit"><div class="n" id="kCrit">0</div><div class="l">Critical, still open</div></div>
+    <div class="kpi open"><div class="n" id="kOpen">0</div><div class="l">Open or investigating</div></div>
+    <div class="kpi done"><div class="n" id="kClosed">0</div><div class="l">Closed</div></div>
+    <div class="kpi"><div class="n" id="kPlay">0%</div><div class="l">Playbook progress, open</div></div>
+  </section>
+  <section class="panel settings" id="settingsPanel" aria-label="Settings">
+    <h2>Settings</h2>
+    <p class="sub">Saved in this browser only, with the demo queue, so a refresh loses nothing.</p>
+    <label class="f" for="setAssignee">Default assignee for new incidents</label>
+    <select id="setAssignee"><option>Unassigned</option><option>Suryansh (L1)</option><option>Analyst A (demo)</option><option>Analyst B (demo)</option></select>
+    <div class="switch-row"><span>Show closed incidents in queue<small>Turn off to focus only on work still open.</small></span><input type="checkbox" id="setShowClosed" checked></div>
+    <div class="switch-row"><span>Compact density<small>Tighter panels for smaller screens.</small></span><input type="checkbox" id="setCompact"></div>
+    <div class="switch-row"><span>Save queue in this browser<small>Off means nothing is stored after you leave.</small></span><input type="checkbox" id="setPersist" checked></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="btnResetDemo" type="button">Reset to synthetic sample</button>
+      <button class="btn danger" id="btnClearSaved" type="button">Clear saved demo state</button>
+    </div>
+  </section>
+  <main class="grid">
+    <div class="col">
+      <section class="panel" aria-label="Ingest logs">
+        <h2>1. Ingest logs</h2>
+        <p class="sub">One log line per incident. Timestamps, source IPs, hosts and users are extracted when present.</p>
+        <label class="f" for="logInput">Paste log lines</label>
+        <textarea id="logInput" rows="7" spellcheck="false" placeholder="2026-12-30T21:14:02Z auth sshd: Failed password for user=admin from 203.0.113.44 host=vpn-gw-01"></textarea>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="btnParse" type="button">Parse and classify</button>
+          <button class="btn" id="btnSample" type="button">Load synthetic sample</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ghost" id="btnExample" type="button">Insert one example line</button>
+          <button class="btn ghost danger" id="btnClear" type="button">Clear queue</button>
+        </div>
+        <p class="hint">Press <kbd>n</kbd> to jump here, <kbd>/</kbd> to search the queue, <kbd>j</kbd> and <kbd>k</kbd> to move through incidents. The sample set is seeded, so it is identical on every load.</p>
+      </section>
+      <section class="panel" aria-label="Charts">
+        <h2>Severity mix</h2>
+        <p class="sub">Live from the current queue, closed incidents included.</p>
+        <div class="chart-flex">
+          <div class="donut-wrap">
+            <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="Severity donut chart" id="donut"></svg>
+            <div class="donut-center"><b id="donutTotal">0</b><span>incidents</span></div>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <h3>Incidents by hour, last 12 hours</h3>
+        <div class="bars" id="hourBars" role="img" aria-label="Hourly incident bar chart"></div>
+        <p class="hint">Red bars contain at least one Critical incident in that hour.</p>
+      </section>
+      <section class="panel" aria-label="Classification rules">
+        <h2>Classification rules</h2>
+        <p class="sub">First matching rule wins, top to bottom. Nothing is hidden in a model.</p>
+        <div id="rulesList"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel" aria-label="Incident queue">
+        <h2>2. Incident queue</h2>
+        <p class="sub">Search, filter and sort. Select an incident to work it in the detail panel.</p>
+        <div class="toolbar">
+          <input type="search" id="qSearch" placeholder="Search title, IP, host, user, MITRE..." aria-label="Search incidents">
+          <select id="qSeverity" aria-label="Filter by severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+          <select id="qStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Open</option><option>Investigating</option><option>Closed</option></select>
+          <select id="qSort" aria-label="Sort queue"><option value="severity">Sort: severity first</option><option value="newest">Sort: newest first</option><option value="oldest">Sort: oldest first</option><option value="status">Sort: status</option></select>
+        </div>
+        <div class="queue-meta"><span id="queueCount" role="status" aria-live="polite"></span><span id="queueNote"></span></div>
+        <div id="queue"></div>
+      </section>
+    </div>
+    <div class="col col-detail">
+      <section class="panel" id="detailPanel" aria-label="Incident detail"><div id="detail"></div></section>
+    </div>
+  </main>
+  <footer>
+    <span>SOC Triage Console, a static portfolio demo by Suryansh Thakur. Synthetic data only.</span>
+    <span><a href="../">Back to all seven role projects</a></span>
+  </footer>
+</div>
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h2 id="modalTitle">Keyboard shortcuts</h2>
+    <div class="keys">
+      <span><kbd>/</kbd></span><span>Focus queue search</span>
+      <span><kbd>n</kbd></span><span>Focus the log paste box</span>
+      <span><kbd>j</kbd> / <kbd>k</kbd></span><span>Next / previous incident in the visible queue</span>
+      <span><kbd>i</kbd></span><span>Mark selected incident Investigating</span>
+      <span><kbd>c</kbd></span><span>Close selected incident</span>
+      <span><kbd>r</kbd></span><span>Reopen selected incident</span>
+      <span><kbd>a</kbd></span><span>Cycle assignee on selected incident</span>
+      <span><kbd>?</kbd></span><span>Open or close this help</span>
+      <span><kbd>Esc</kbd></span><span>Close help or leave a field</span>
+    </div>
+    <button class="btn primary" id="btnCloseModal" type="button" style="margin-top:20px;width:100%">Done</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* SOC Triage Console. Static demo. Rules, playbooks and synthetic data live in this file. */
+var SEV_RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+var SEV_COLOR = { Critical: "#ff4d4d", High: "#ff8a3d", Medium: "#ffc53d", Low: "#3ddc97" };
+var ANALYSTS = ["Unassigned", "Suryansh (L1)", "Analyst A (demo)", "Analyst B (demo)"];
+var STORE_KEY = "soc-triage-console-v2";
+var RULES = [
+  { id:"ransomware", title:"Ransomware encryption activity", severity:"Critical",
+    pattern:/ransom|encrypted files|\.locked\b|shadow copies deleted|vssadmin.*delete/i,
+    tactic:"Impact", technique:"T1486 Data Encrypted for Impact",
+    why:"File encryption or shadow-copy deletion is treated as active impact, so it outranks every other signal.",
+    playbook:["Isolate the host from the network, do not power it off","Identify the first encrypted file and its timestamp","Check for ransom note and affected shares","Escalate to incident response lead immediately","Preserve memory and disk image before cleanup"] },
+  { id:"exfil", title:"Possible data exfiltration", severity:"Critical",
+    pattern:/exfil|large upload|bytes_out=[5-9]\d{7,}|upload.*\b\d{3,}\s?mb/i,
+    tactic:"Exfiltration", technique:"T1048 Exfiltration Over Alternative Protocol",
+    why:"A large outbound transfer to an external address can mean data is already leaving.",
+    playbook:["Identify destination IP, owner and reputation","Confirm what data the source host can access","Block the destination at the firewall","Check the same user and host for earlier transfers","Escalate with byte counts and time window"] },
+  { id:"c2", title:"Malware command and control beacon", severity:"Critical",
+    pattern:/\bc2\b|beacon|malware|trojan|command.and.control/i,
+    tactic:"Command and Control", technique:"T1071.001 Application Layer Protocol: Web Protocols",
+    why:"Regular beaconing to an external server is a classic sign of an infected host taking instructions.",
+    playbook:["Isolate the host and note beacon interval","Resolve and record the destination domain and IP","Search other hosts for the same destination","Collect the process name and parent process","Escalate to L2 with the beacon timeline"] },
+  { id:"privesc", title:"Privilege escalation attempt", severity:"High",
+    pattern:/privilege escalation|sudo.*(failed|denied|not in sudoers)|added to (administrators|domain admins)|seimpersonate/i,
+    tactic:"Privilege Escalation", technique:"T1548.003 Abuse Elevation Control Mechanism: Sudo and Sudo Caching",
+    why:"A standard user reaching for admin rights is either a mistake worth confirming or an attacker moving up.",
+    playbook:["Confirm with the user whether they ran this","Check what the account did in the 30 minutes before","Verify group membership changes in the directory","Force password reset if the user denies it","Document the decision and close or escalate"] },
+  { id:"sqli", title:"SQL injection attempt", severity:"High",
+    pattern:/union\s+select|or\s+1=1|sql injection|'\s*or\s*'/i,
+    tactic:"Initial Access", technique:"T1190 Exploit Public-Facing Application",
+    why:"Injection strings against a public app test whether the database can be reached through the page.",
+    playbook:["Check the response code and size for this request","Search the same IP for other payloads","Confirm the app uses parameterised queries","Block the IP if probing continues","Raise a hardening ticket for the endpoint"] },
+  { id:"phishing", title:"Phishing message reported or delivered", severity:"High",
+    pattern:/phishing|spearphish|malicious attachment|credential harvest/i,
+    tactic:"Initial Access", technique:"T1566.001 Phishing: Spearphishing Attachment",
+    why:"One clicked attachment can become the first foothold, so recipients matter more than the message.",
+    playbook:["List every recipient of the same message","Check who opened the attachment or link","Purge the message from all mailboxes","Reset passwords for anyone who entered credentials","Send a short staff warning with the subject line"] },
+  { id:"dns-tunnel", title:"Possible DNS tunnelling", severity:"High",
+    pattern:/dns tunnel|long txt query|txt record.*\b\d{3,}\b|high entropy subdomain/i,
+    tactic:"Command and Control", technique:"T1071.004 Application Layer Protocol: DNS",
+    why:"Long, high-entropy DNS queries can smuggle data out through a protocol most firewalls allow.",
+    playbook:["Capture sample query names and lengths","Identify the process making the queries","Check query volume per hour for the host","Block the parent domain at the resolver","Escalate with samples if volume is high"] },
+  { id:"impossible-travel", title:"Impossible travel sign-in", severity:"High",
+    pattern:/impossible travel|sign-?in.*(two countries|new country)|login.*geo.*mismatch/i,
+    tactic:"Initial Access", technique:"T1078 Valid Accounts",
+    why:"The same account in two distant places in a short window usually means stolen credentials or a shared account.",
+    playbook:["Compare both sign-in locations and devices","Ask the user to confirm the second sign-in","Revoke sessions and reset the password if denied","Check mailbox rules and recent file access","Enable or verify MFA on the account"] },
+  { id:"bruteforce", title:"Brute force password attack", severity:"High",
+    pattern:/brute.?force|multiple failed|failed password.*\b([5-9]|\d{2,})\b|password spray/i,
+    tactic:"Credential Access", technique:"T1110 Brute Force",
+    why:"Repeated failures against one account or many accounts is guessing at scale, not a forgotten password.",
+    playbook:["Count failures per account and per source IP","Check whether any attempt eventually succeeded","Apply rate limiting or temporary IP block","Force reset for targeted accounts","Watch the same IP for the next 24 hours"] },
+  { id:"xss", title:"Cross-site scripting attempt", severity:"Medium",
+    pattern:/<script|onerror=|javascript:|xss/i,
+    tactic:"Execution", technique:"T1059.007 Command and Scripting Interpreter: JavaScript",
+    why:"Script payloads in requests test whether other users browsers can be made to run attacker code.",
+    playbook:["Check whether the payload was reflected in a response","Search the same IP for other payload types","Confirm output encoding on the parameter","Block the IP if probing continues","Raise a hardening ticket with the payload"] },
+  { id:"portscan", title:"Port scan or service discovery", severity:"Medium",
+    pattern:/port scan|nmap|syn scan|scanned \d+ ports/i,
+    tactic:"Discovery", technique:"T1046 Network Service Discovery",
+    why:"Scanning maps what is reachable before an attack, so the source and its next step both matter.",
+    playbook:["Note which ports were probed and which answered","Check the source IP history and reputation","Confirm no internal host is scanning outward","Tighten firewall rules for exposed services","Watch for follow-up exploitation attempts"] },
+  { id:"failed-login", title:"Failed login", severity:"Medium",
+    pattern:/failed (password|login|sign-?in)|authentication failure|invalid user/i,
+    tactic:"Credential Access", technique:"T1110.001 Brute Force: Password Guessing",
+    why:"A single failure is often a typo. It stays Medium so a pattern across lines is easy to spot.",
+    playbook:["Check failures for this account in the last hour","Confirm the source IP is expected for this user","Look for a success right after the failures","Close as benign if the user confirms a typo","Escalate if failures keep rising"] },
+  { id:"usb", title:"Removable media or policy event", severity:"Medium",
+    pattern:/usb (device|storage)|removable media|unauthori[sz]ed software|policy violation/i,
+    tactic:"Lateral Movement", technique:"T1091 Replication Through Removable Media",
+    why:"Unknown USB media is a known malware path and a common data-loss route.",
+    playbook:["Identify the device and the user","Check files copied to or from the device","Run an endpoint scan on the host","Remind the user of the media policy","Close with the device serial recorded"] },
+  { id:"info", title:"Informational log line", severity:"Low",
+    pattern:/.*/,
+    tactic:"None mapped", technique:"No technique mapped for this line",
+    why:"No rule matched, so this is kept as Low instead of being silently dropped. A human can still review it.",
+    playbook:["Skim the raw line for anything unusual","Check the host and user are expected","Close as informational if nothing stands out"] }
+];
+var RULE_BY_ID = {};
+RULES.forEach(function(r){ RULE_BY_ID[r.id] = r; });
+/* Seeded synthetic sample. Documentation IP ranges only: 192.0.2.0/24,
+   198.51.100.0/24, 203.0.113.0/24, plus private 10.0.0.0/8 hosts. */
+function mulberry32(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sampleLines(){
+  var rng = mulberry32(20261230);
+  var now = new Date(); now.setMinutes(0,0,0);
+  var scenarios = [
+    [0.2,"edr alert host=WS-114 user=priya.sharma process=unknown.exe action=ransomware behaviour: shadow copies deleted, 412 encrypted files in Documents"],
+    [0.6,"proxy host=WS-087 user=rahul.verma large upload 640 MB to 198.51.100.23 bytes_out=671088640 category=unknown"],
+    [1.1,"ids alert host=WS-052 malware c2 beacon every 60s to 203.0.113.9 process=svchost-copy.exe"],
+    [1.4,"auth host=vpn-gw-01 user=admin brute force: 48 failed password attempts from 203.0.113.44"],
+    [1.8,"web host=web-prod-02 sql injection attempt GET /search?q=' UNION SELECT password FROM users from 198.51.100.77"],
+    [2.2,"mail-gw phishing delivered subject=Invoice overdue attachment=invoice.docm recipients=14 host=mail-gw-01"],
+    [2.5,"auth user=priya.sharma impossible travel sign-in: Delhi then Frankfurt within 40 minutes from 192.0.2.140 host=idp-01"],
+    [2.9,"linux host=srv-app-03 user=deploy sudo denied: user not in sudoers, attempted privilege escalation"],
+    [3.3,"dns host=WS-061 long txt query length 212 high entropy subdomain to 198.51.100.53 possible dns tunnel"],
+    [3.7,"firewall port scan from 203.0.113.201 scanned 1024 ports on host=fw-edge-01"],
+    [4.0,"web host=web-prod-02 xss attempt GET /comment?text=<script>alert(1)</" + "script> from 192.0.2.88"],
+    [4.4,"auth host=vpn-gw-01 user=rahul.verma failed password from 10.0.0.44"],
+    [4.8,"auth host=vpn-gw-01 user=rahul.verma failed password from 10.0.0.44"],
+    [5.1,"endpoint host=WS-114 user=priya.sharma usb storage device connected serial=USB-DEMO-2211 policy violation"],
+    [5.5,"ids alert host=WS-052 malware beacon to 203.0.113.9 interval 60s"],
+    [5.9,"auth host=idp-01 user=svc-backup multiple failed sign-in attempts count=17 from 198.51.100.12 password spray suspected"],
+    [6.3,"web host=web-prod-01 GET /pricing 200 from 192.0.2.15 user=guest"],
+    [6.8,"backup host=srv-backup-01 nightly job completed successfully files=18234"],
+    [7.2,"auth host=vpn-gw-01 user=priya.sharma failed login from 10.0.0.31"],
+    [7.6,"firewall port scan from 198.51.100.200 scanned 256 ports host=fw-edge-01"],
+    [8.1,"mail-gw phishing reported by user=rahul.verma subject=Verify your account credential harvest link host=mail-gw-01"],
+    [8.6,"proxy host=WS-087 user=rahul.verma upload 380 MB to 198.51.100.23 bytes_out=398458880"],
+    [9.0,"linux host=srv-app-03 user=deploy added to administrators group by unknown process"],
+    [9.5,"web host=web-prod-02 sql injection probe GET /item?id=1 OR 1=1 from 203.0.113.77"],
+    [10.0,"auth host=idp-01 user=admin failed password from 203.0.113.44"],
+    [10.5,"endpoint host=WS-033 user=guest unauthorised software installed: remote-access-tool.exe"],
+    [11.0,"dns host=WS-061 txt record query length 190 to 198.51.100.53"],
+    [11.5,"system host=srv-app-03 service restart completed, health check ok"]
+  ];
+  return scenarios.map(function(s){
+    var t = new Date(now.getTime() - s[0]*3600*1000 - Math.floor(rng()*900)*1000);
+    return t.toISOString().replace(/\.\d+Z$/,"Z") + " " + s[1];
+  });
+}
+var state = { incidents: [], selectedId: null,
+  settings: { assignee:"Unassigned", showClosed:true, compact:false, persist:true } };
+var seq = 1;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function fmtTime(ts){ var d = new Date(ts); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._h); toast._h = setTimeout(function(){ t.classList.remove("show"); }, 3200); }
+function parseLine(raw, fallbackTs){
+  var rule = RULES.filter(function(r){ return r.pattern.test(raw); })[0] || RULES[RULES.length-1];
+  var ip = (raw.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/) || [null])[0];
+  var host = (raw.match(/host=([A-Za-z0-9._-]+)/) || [null,null])[1];
+  var user = (raw.match(/user=([A-Za-z0-9._@-]+)/) || [null,null])[1];
+  var ts = fallbackTs;
+  var iso = raw.match(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?Z?/);
+  var hm = raw.match(/\b([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/);
+  if (iso){ var p = Date.parse(iso[0].replace(" ","T")); if (!isNaN(p)) ts = p; }
+  else if (hm){ var d = new Date(); d.setHours(+hm[1], +hm[2], 0, 0); ts = d.getTime(); }
+  return { id: "INC-" + (seq++), ts: ts, raw: raw, ip: ip, host: host, user: user,
+    ruleId: rule.id, title: rule.title, severity: rule.severity,
+    tactic: rule.tactic, technique: rule.technique,
+    status: "Open", assignee: state.settings.assignee,
+    checks: rule.playbook.map(function(){ return false; }), notes: "",
+    history: [{ ts: Date.now(), label: "Created and classified " + rule.severity + " by rule: " + rule.title, kind: rule.severity === "Critical" ? "crit" : "" }] };
+}
+function ingest(lines, sourceLabel){
+  var added = 0, skipped = 0, existing = {};
+  state.incidents.forEach(function(i){ existing[i.raw] = true; });
+  lines.forEach(function(line, idx){
+    var raw = line.trim(); if (!raw) return;
+    if (existing[raw]){ skipped++; return; }
+    existing[raw] = true;
+    state.incidents.push(parseLine(raw, Date.now() - idx*60000));
+    added++;
+  });
+  save(); render();
+  toast(added + " incident" + (added===1?"":"s") + " added from " + sourceLabel + (skipped ? ", " + skipped + " duplicate line" + (skipped===1?"":"s") + " skipped" : "") + ".");
+  return added;
+}
+function selected(){ return state.incidents.filter(function(i){ return i.id === state.selectedId; })[0] || null; }
+function visibleIncidents(){
+  var q = $("qSearch").value.trim().toLowerCase();
+  var sev = $("qSeverity").value, st = $("qStatus").value, sort = $("qSort").value;
+  var list = state.incidents.filter(function(i){
+    if (!state.settings.showClosed && i.status === "Closed") return false;
+    if (sev && i.severity !== sev) return false;
+    if (st && i.status !== st) return false;
+    if (q){
+      var hay = [i.id,i.title,i.severity,i.status,i.ip,i.host,i.user,i.tactic,i.technique,i.assignee,i.raw].join(" ").toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  list.sort(function(a,b){
+    if (sort === "newest") return b.ts - a.ts;
+    if (sort === "oldest") return a.ts - b.ts;
+    if (sort === "status") return a.status.localeCompare(b.status) || SEV_RANK[b.severity]-SEV_RANK[a.severity];
+    return SEV_RANK[b.severity]-SEV_RANK[a.severity] || b.ts-a.ts;
+  });
+  return list;
+}
+function playbookPct(i){ return i.checks.length ? Math.round(i.checks.filter(Boolean).length / i.checks.length * 100) : 100; }
+function render(){ renderKpis(); renderCharts(); renderQueue(); renderDetail();
+  document.body.classList.toggle("compact", !!state.settings.compact); }
+function renderKpis(){
+  var all = state.incidents;
+  $("kTotal").textContent = all.length;
+  $("kCrit").textContent = all.filter(function(i){ return i.severity==="Critical" && i.status!=="Closed"; }).length;
+  $("kOpen").textContent = all.filter(function(i){ return i.status!=="Closed"; }).length;
+  $("kClosed").textContent = all.filter(function(i){ return i.status==="Closed"; }).length;
+  var open = all.filter(function(i){ return i.status!=="Closed"; });
+  $("kPlay").textContent = (open.length ? Math.round(open.reduce(function(s,i){ return s+playbookPct(i); },0)/open.length) : 0) + "%";
+}
+function renderCharts(){
+  var counts = { Critical:0, High:0, Medium:0, Low:0 };
+  state.incidents.forEach(function(i){ counts[i.severity]++; });
+  var total = state.incidents.length;
+  $("donutTotal").textContent = total;
+  var r = 54, c = 2*Math.PI*r, offset = 0;
+  var svg = '<circle cx="66" cy="66" r="'+r+'" fill="none" stroke="#1a2233" stroke-width="17"/>';
+  ["Critical","High","Medium","Low"].forEach(function(sev){
+    if (!total || !counts[sev]) return;
+    var frac = counts[sev]/total;
+    svg += '<circle cx="66" cy="66" r="'+r+'" fill="none" stroke="'+SEV_COLOR[sev]+'" stroke-width="17" stroke-dasharray="'+(frac*c).toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="'+(-offset*c).toFixed(1)+'"><title>'+sev+": "+counts[sev]+'</title></circle>';
+    offset += frac;
+  });
+  $("donut").innerHTML = svg;
+  $("legend").innerHTML = ["Critical","High","Medium","Low"].map(function(sev){
+    return '<div><i style="background:'+SEV_COLOR[sev]+'"></i>'+sev+'<b>'+counts[sev]+'</b></div>';
+  }).join("");
+  var now = new Date(); now.setMinutes(0,0,0);
+  var buckets = [];
+  for (var h = 11; h >= 0; h--){
+    var start = now.getTime() - h*3600*1000;
+    var inHour = state.incidents.filter(function(i){ return i.ts >= start && i.ts < start+3600*1000; });
+    buckets.push({ label: pad(new Date(start).getHours())+":00", n: inHour.length,
+      crit: inHour.some(function(i){ return i.severity==="Critical"; }) });
+  }
+  var max = Math.max(1, Math.max.apply(null, buckets.map(function(b){ return b.n; })));
+  $("hourBars").innerHTML = buckets.map(function(b){
+    return '<div class="bar'+(b.crit?" hot":"")+'" title="'+b.label+": "+b.n+' incident(s)"><span class="v">'+(b.n||"")+'</span><div class="fill" style="height:'+Math.max(4, b.n/max*62)+'px"></div><span>'+b.label.slice(0,2)+'</span></div>';
+  }).join("");
+}
+function renderQueue(){
+  var list = visibleIncidents();
+  $("queueCount").textContent = "Showing " + list.length + " of " + state.incidents.length + " incidents";
+  $("queueNote").textContent = state.settings.showClosed ? "" : "Closed incidents hidden by Settings";
+  if (!state.incidents.length){
+    $("queue").innerHTML = '<div class="empty"><b>No incidents yet</b>Paste log lines on the left, or load the seeded synthetic sample set to see the full workflow.<br><button class="btn primary" type="button" id="emptySample">Load synthetic sample</button></div>';
+    $("emptySample").addEventListener("click", loadSample);
+    return;
+  }
+  if (!list.length){
+    $("queue").innerHTML = '<div class="empty"><b>No incidents match these filters</b>Try a different search term, or clear the severity and status filters.<br><button class="btn" type="button" id="emptyReset">Clear search and filters</button></div>';
+    $("emptyReset").addEventListener("click", function(){
+      $("qSearch").value=""; $("qSeverity").value=""; $("qStatus").value=""; renderQueue();
+    });
+    return;
+  }
+  $("queue").innerHTML = list.map(function(i){
+    var pct = playbookPct(i);
+    return '<button type="button" class="incident sev-'+i.severity+(i.status==="Closed"?" closed":"")+(i.id===state.selectedId?" selected":"")+'" data-id="'+i.id+'" aria-pressed="'+(i.id===state.selectedId)+'">'
+      + '<span class="inc-top"><span class="pill '+i.severity+'">'+i.severity+'</span><span class="inc-title">'+esc(i.title)+'</span><span class="pill status '+i.status+'">'+i.status+'</span></span>'
+      + '<span class="inc-meta">'+i.id+" · "+fmtTime(i.ts)+(i.ip?" · src "+esc(i.ip):"")+(i.host?" · "+esc(i.host):"")+(i.user?" · "+esc(i.user):"")+'</span>'
+      + '<span class="progress" aria-hidden="true"><i style="width:'+pct+'%"></i></span>'
+      + '<span class="inc-foot"><span>Playbook '+pct+'%</span><span>'+esc(i.assignee)+'</span></span>'
+      + '</button>';
+  }).join("");
+  Array.prototype.forEach.call($("queue").querySelectorAll(".incident"), function(el){
+    el.addEventListener("click", function(){ state.selectedId = el.getAttribute("data-id"); save(); render(); });
+  });
+}
+function relatedEvents(i){
+  return state.incidents.filter(function(o){
+    return o.id !== i.id && ((i.ip && o.ip === i.ip) || (i.host && o.host === i.host) || (i.user && o.user === i.user));
+  }).sort(function(a,b){ return a.ts-b.ts; }).slice(0,6);
+}
+function renderDetail(){
+  var i = selected(), box = $("detail");
+  if (!i){
+    box.innerHTML = '<div class="empty"><b>No incident selected</b>Pick an incident from the queue to see its raw log, MITRE mapping, timeline and playbook.</div>';
+    return;
+  }
+  var rule = RULE_BY_ID[i.ruleId], pct = playbookPct(i);
+  var timeline = [{ ts:i.ts, label:"Log event observed: "+i.title, kind:i.severity==="Critical"?"crit":"" }]
+    .concat(relatedEvents(i).map(function(o){ return { ts:o.ts, label:"Related: "+o.title+" ("+o.id+", "+o.severity+")", kind:o.severity==="Critical"?"crit":"", rel:true }; }))
+    .concat(i.history.map(function(h){ return { ts:h.ts, label:h.label, kind:h.kind||"" }; }))
+    .sort(function(a,b){ return a.ts-b.ts; });
+  box.innerHTML =
+    '<div class="detail-head"><h2>'+esc(i.title)+'</h2><span class="pill '+i.severity+'">'+i.severity+'</span><span class="pill status '+i.status+'">'+i.status+'</span></div>'
+    + '<dl class="kv">'
+    + '<dt>Incident</dt><dd class="mono">'+i.id+'</dd>'
+    + '<dt>Event time</dt><dd>'+fmtTime(i.ts)+' local</dd>'
+    + '<dt>Source IP</dt><dd class="mono">'+(i.ip ? esc(i.ip) : "Not present in log line")+'</dd>'
+    + '<dt>Host</dt><dd class="mono">'+(i.host ? esc(i.host) : "Not present")+'</dd>'
+    + '<dt>User</dt><dd class="mono">'+(i.user ? esc(i.user) : "Not present")+'</dd>'
+    + '<dt>Rule matched</dt><dd>'+esc(rule.title)+'</dd></dl>'
+    + '<div class="mitre"><b>MITRE ATT&amp;CK</b><br>Tactic: '+esc(i.tactic)+'<br>Technique: '+esc(i.technique)+'</div>'
+    + '<p class="why"><b style="color:var(--text)">Why this severity:</b> '+esc(rule.why)+'</p>'
+    + '<h3>Raw log line</h3><div class="raw">'+esc(i.raw)+'</div>'
+    + '<h3>Assign and status</h3>'
+    + '<label class="f" for="dAssignee">Assignee</label><select id="dAssignee">'
+    + ANALYSTS.map(function(a){ return '<option'+(a===i.assignee?" selected":"")+'>'+esc(a)+'</option>'; }).join("") + '</select>'
+    + '<div class="row" style="margin-top:10px">'
+    + (i.status !== "Investigating" && i.status !== "Closed" ? '<button class="btn" id="dInvestigate" type="button">Mark investigating</button>' : "")
+    + (i.status !== "Closed" ? '<button class="btn primary" id="dClose" type="button">Close incident</button>' : '<button class="btn primary" id="dReopen" type="button">Reopen incident</button>')
+    + '</div>'
+    + '<h3>Playbook checklist, '+pct+'% done</h3>'
+    + '<div class="progress" style="margin-bottom:12px"><i style="width:'+pct+'%"></i></div>'
+    + rule.playbook.map(function(step, idx){
+        return '<label class="check'+(i.checks[idx]?" done":"")+'"><input type="checkbox" data-check="'+idx+'"'+(i.checks[idx]?" checked":"")+'><span>'+esc(step)+'</span></label>';
+      }).join("")
+    + '<label class="f" for="dNotes">Analyst notes (saved with the demo queue)</label>'
+    + '<textarea id="dNotes" rows="3" placeholder="What did you check? What did you decide?">'+esc(i.notes)+'</textarea>'
+    + '<h3>Timeline</h3><ol class="timeline">'
+    + timeline.map(function(t){ return '<li class="'+t.kind+'"><time>'+fmtTime(t.ts)+'</time><span class="'+(t.rel?"rel":"")+'">'+esc(t.label)+'</span></li>'; }).join("")
+    + '</ol>'
+    + '<h3>Report export</h3><div class="row">'
+    + '<button class="btn" id="dCopy" type="button">Copy incident report</button>'
+    + '<button class="btn" id="dDownload" type="button">Download .txt</button></div>'
+    + '<p class="hint">The report states clearly that the data is synthetic demo data.</p>';
+  $("dAssignee").addEventListener("change", function(e){ setAssignee(i, e.target.value); });
+  var inv = $("dInvestigate"); if (inv) inv.addEventListener("click", function(){ setStatus(i, "Investigating"); });
+  var cl = $("dClose"); if (cl) cl.addEventListener("click", function(){ setStatus(i, "Closed"); });
+  var re = $("dReopen"); if (re) re.addEventListener("click", function(){ setStatus(i, "Open"); });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-check]"), function(cb){
+    cb.addEventListener("change", function(){
+      i.checks[+cb.getAttribute("data-check")] = cb.checked;
+      save(); renderKpis(); renderQueue(); renderDetail();
+    });
+  });
+  $("dNotes").addEventListener("input", function(e){ i.notes = e.target.value; save(); });
+  $("dCopy").addEventListener("click", function(){ copyText(reportText(i), "Incident report copied."); });
+  $("dDownload").addEventListener("click", function(){ download(i.id + "-report.txt", reportText(i), "text/plain"); toast("Report downloaded: " + i.id + "-report.txt"); });
+}
+function setStatus(i, status){
+  i.status = status;
+  i.history.push({ ts: Date.now(), label: "Status changed to " + status, kind: status === "Closed" ? "ok" : "" });
+  save(); render(); toast(i.id + " is now " + status + ".");
+}
+function setAssignee(i, who){
+  i.assignee = who;
+  i.history.push({ ts: Date.now(), label: "Assigned to " + who, kind: "" });
+  save(); render(); toast(i.id + " assigned to " + who + ".");
+}
+function reportText(i){
+  var rule = RULE_BY_ID[i.ruleId];
+  var lines = [
+    "SOC INCIDENT REPORT (SYNTHETIC DEMO DATA)",
+    "Generated: " + fmtTime(Date.now()) + " local, from the SOC Triage Console portfolio demo",
+    "", "Incident: " + i.id, "Title: " + i.title,
+    "Severity: " + i.severity + " (rule-based, rule: " + rule.title + ")",
+    "Status: " + i.status, "Assignee: " + i.assignee,
+    "Event time: " + fmtTime(i.ts) + " local",
+    "Source IP: " + (i.ip || "not present in log line"),
+    "Host: " + (i.host || "not present"), "User: " + (i.user || "not present"),
+    "", "MITRE ATT&CK", "Tactic: " + i.tactic, "Technique: " + i.technique,
+    "", "Why this severity: " + rule.why, "", "Raw log line:", i.raw,
+    "", "Playbook progress: " + playbookPct(i) + "%"
+  ];
+  rule.playbook.forEach(function(step, idx){ lines.push((i.checks[idx] ? "[x] " : "[ ] ") + step); });
+  lines.push("", "Analyst notes:", i.notes || "(none)", "", "History:");
+  i.history.forEach(function(h){ lines.push("- " + fmtTime(h.ts) + " " + h.label); });
+  lines.push("", "Note: this report was produced from synthetic demo data in a static browser page. It is not a real security incident.");
+  return lines.join("\n");
+}
+function copyText(text, okMsg){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, function(){ fallbackCopy(text, okMsg); });
+  } else fallbackCopy(text, okMsg);
+}
+function fallbackCopy(text, okMsg){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); toast(okMsg); }
+  catch(e){ toast("Copy failed in this browser. Use Download instead."); }
+  document.body.removeChild(ta);
+}
+function download(name, text, type){
+  var blob = new Blob([text], { type: type });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function csvCell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+function exportCsv(){
+  if (!state.incidents.length){ toast("Queue is empty. Load the synthetic sample first."); return; }
+  var rows = [["id","event_time","severity","status","title","source_ip","host","user","mitre_tactic","mitre_technique","assignee","playbook_pct","data_note"]];
+  state.incidents.slice().sort(function(a,b){ return a.ts-b.ts; }).forEach(function(i){
+    rows.push([i.id, fmtTime(i.ts), i.severity, i.status, i.title, i.ip||"", i.host||"", i.user||"", i.tactic, i.technique, i.assignee, playbookPct(i), "synthetic demo data"]);
+  });
+  download("soc-queue-demo.csv", rows.map(function(r){ return r.map(csvCell).join(","); }).join("\n"), "text/csv");
+  toast("Queue CSV downloaded (" + state.incidents.length + " incidents, labelled synthetic).");
+}
+function save(){
+  if (!state.settings.persist) return;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ incidents: state.incidents, selectedId: state.selectedId, settings: state.settings, seq: seq })); }
+  catch(e){ /* storage blocked: demo keeps working in memory */ }
+}
+function restore(){
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.incidents)) return false;
+    state.incidents = data.incidents;
+    state.selectedId = data.selectedId || null;
+    if (data.settings) state.settings = Object.assign(state.settings, data.settings);
+    seq = data.seq || state.incidents.length + 1;
+    return true;
+  } catch(e){ return false; }
+}
+function loadSample(){
+  state.incidents = []; state.selectedId = null; seq = 1;
+  ingest(sampleLines(), "the seeded synthetic sample set");
+  var first = visibleIncidents()[0];
+  if (first) state.selectedId = first.id;
+  save(); render();
+}
+$("rulesList").innerHTML = RULES.map(function(r){
+  return '<details class="rule"><summary><span class="pill '+r.severity+'">'+r.severity+'</span>'+esc(r.title)+'</summary>'
+    + '<p>Pattern: <code>'+esc(String(r.pattern))+'</code></p>'
+    + '<p>MITRE: '+esc(r.tactic)+' / '+esc(r.technique)+'</p>'
+    + '<p>'+esc(r.why)+'</p></details>';
+}).join("");
+$("btnParse").addEventListener("click", function(){
+  var text = $("logInput").value;
+  if (!text.trim()){ toast("Paste at least one log line first, or load the synthetic sample."); $("logInput").focus(); return; }
+  ingest(text.split(/\r?\n/), "pasted logs");
+  $("logInput").value = "";
+});
+$("btnSample").addEventListener("click", loadSample);
+$("btnExample").addEventListener("click", function(){
+  var ex = new Date().toISOString().replace(/\.\d+Z$/,"Z") + " auth host=vpn-gw-01 user=admin failed password from 203.0.113.44";
+  $("logInput").value = ($("logInput").value ? $("logInput").value.replace(/\n?$/,"\n") : "") + ex;
+  $("logInput").focus();
+});
+$("btnClear").addEventListener("click", function(){
+  if (!state.incidents.length){ toast("Queue is already empty."); return; }
+  if (!window.confirm("Clear all " + state.incidents.length + " demo incidents from the queue?")) return;
+  state.incidents = []; state.selectedId = null; save(); render(); toast("Queue cleared. Load the synthetic sample to start again.");
+});
+$("btnCsv").addEventListener("click", exportCsv);
+["qSearch","qSeverity","qStatus","qSort"].forEach(function(id){
+  $(id).addEventListener("input", renderQueue);
+  $(id).addEventListener("change", renderQueue);
+});
+function syncSettingsUi(){
+  $("setAssignee").value = state.settings.assignee;
+  $("setShowClosed").checked = !!state.settings.showClosed;
+  $("setCompact").checked = !!state.settings.compact;
+  $("setPersist").checked = !!state.settings.persist;
+}
+$("btnSettings").addEventListener("click", function(){
+  var p = $("settingsPanel");
+  var open = p.classList.toggle("open");
+  $("btnSettings").setAttribute("aria-expanded", open);
+  if (open) p.scrollIntoView({ behavior:"smooth", block:"nearest" });
+});
+$("setAssignee").addEventListener("change", function(e){ state.settings.assignee = e.target.value; save(); toast("New incidents will be assigned to " + e.target.value + "."); });
+$("setShowClosed").addEventListener("change", function(e){ state.settings.showClosed = e.target.checked; save(); renderQueue(); });
+$("setCompact").addEventListener("change", function(e){ state.settings.compact = e.target.checked; save(); render(); });
+$("setPersist").addEventListener("change", function(e){
+  state.settings.persist = e.target.checked;
+  if (!e.target.checked){ try { localStorage.removeItem(STORE_KEY); } catch(err){} toast("Saving off. Stored demo state removed from this browser."); }
+  else { save(); toast("Saving on. The demo queue will survive a refresh."); }
+});
+$("btnResetDemo").addEventListener("click", function(){ loadSample(); toast("Reset to the seeded synthetic sample set."); });
+$("btnClearSaved").addEventListener("click", function(){
+  try { localStorage.removeItem(STORE_KEY); } catch(e){}
+  toast("Saved demo state cleared from this browser.");
+});
+function toggleModal(force){
+  var m = $("modalBack");
+  var open = typeof force === "boolean" ? force : !m.classList.contains("open");
+  m.classList.toggle("open", open);
+  if (open) $("btnCloseModal").focus();
+}
+$("btnShortcuts").addEventListener("click", function(){ toggleModal(true); });
+$("btnCloseModal").addEventListener("click", function(){ toggleModal(false); });
+$("modalBack").addEventListener("click", function(e){ if (e.target === $("modalBack")) toggleModal(false); });
+document.addEventListener("keydown", function(e){
+  var tag = (e.target.tagName || "").toLowerCase();
+  var typing = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
+  if (e.key === "Escape"){ toggleModal(false); if (typing) e.target.blur(); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  var list = visibleIncidents();
+  var idx = list.map(function(i){ return i.id; }).indexOf(state.selectedId);
+  if (e.key === "/"){ e.preventDefault(); $("qSearch").focus(); }
+  else if (e.key === "n"){ e.preventDefault(); $("logInput").focus(); }
+  else if (e.key === "?"){ toggleModal(); }
+  else if (e.key === "j" || e.key === "k"){
+    if (!list.length) return;
+    var next = e.key === "j" ? Math.min(list.length-1, idx+1) : Math.max(0, idx-1);
+    if (idx === -1) next = 0;
+    state.selectedId = list[next].id; save(); render();
+    var el = $("queue").querySelector('[data-id="'+state.selectedId+'"]');
+    if (el) el.scrollIntoView({ block:"nearest" });
+  }
+  else if (e.key === "i" && selected() && selected().status !== "Closed") setStatus(selected(), "Investigating");
+  else if (e.key === "c" && selected() && selected().status !== "Closed") setStatus(selected(), "Closed");
+  else if (e.key === "r" && selected() && selected().status === "Closed") setStatus(selected(), "Open");
+  else if (e.key === "a" && selected()){
+    var cur = ANALYSTS.indexOf(selected().assignee);
+    setAssignee(selected(), ANALYSTS[(cur+1) % ANALYSTS.length]);
+  }
+});
+function tickClock(){ $("clock").textContent = fmtTime(Date.now()) + " local"; }
+tickClock(); setInterval(tickClock, 30000);
+var restored = restore();
+syncSettingsUi();
+if (!restored || !state.incidents.length){
+  loadSample();
+} else {
+  if (!selected()){ var f = visibleIncidents()[0]; if (f) state.selectedId = f.id; }
+  render();
+  toast("Restored your saved demo queue from this browser (" + state.incidents.length + " incidents).");
+}
+</script>
+</body>
+</html>
